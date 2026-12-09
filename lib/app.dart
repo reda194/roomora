@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/address/presentation/cubit/address_book_cubit.dart';
 import 'features/cart/presentation/cubit/cart_cubit.dart';
 import 'features/home/presentation/models/home_catalog.dart';
 import 'features/order/presentation/cubit/orders_cubit.dart';
@@ -32,6 +33,7 @@ class RoomoraApp extends StatelessWidget {
           BlocProvider(create: (_) => SecuritySettingsCubit()),
           BlocProvider(create: (_) => LanguageCubit()),
           BlocProvider(create: (_) => OrdersCubit()),
+          BlocProvider(create: (_) => AddressBookCubit()),
           // Placeholder: starts with the six Figma cart items.
           BlocProvider(
             create: (_) => CartCubit.withProducts(HomeCatalog.cartSeed),

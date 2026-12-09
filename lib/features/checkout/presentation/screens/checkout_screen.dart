@@ -18,7 +18,19 @@ import '../../../cart/presentation/widgets/cart_item_card.dart';
 import '../../../cart/presentation/cubit/cart_cubit.dart';
 import '../../../order/presentation/order_placement.dart';
 import '../../../payment/presentation/widgets/payment_method_sheet.dart';
+import '../../../address/presentation/widgets/address_sheet.dart';
 import '../models/checkout_order.dart';
+import '../widgets/voucher_sheet.dart';
+
+/// The voucher field's text: "WELCOME10 · 10% off your order", or a note
+/// when the cart no longer meets its minimum spend.
+String? _voucherText(CheckoutOrder order) {
+  final v = order.voucher;
+  if (v == null) return null;
+  return order.discount > 0
+      ? '${v.code} · ${v.title}'
+      : '${v.code} · ${v.condition} not met';
+}
 
 /// Figma: Checkout (1:8723) — frame 428x926.
 ///
@@ -57,9 +69,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  // TODO: wire to the address / voucher flows once they are designed.
-  void _editAddress() {}
-  void _selectVoucher() {}
+  Future<void> _editAddress() async {
+    final address = await showAddressSheet(
+      context,
+      selectedId: _order.address.id,
+    );
+    if (address != null && mounted) {
+      setState(() => _order = _order.withAddress(address));
+    }
+  }
+
+  Future<void> _selectVoucher() async {
+    final result = await showVoucherSheet(
+      context,
+      subtotal: _order.subtotal,
+      applied: _order.voucher,
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _order = switch (result) {
+        ApplyVoucher(:final voucher) => _order.withVoucher(voucher),
+        RemoveVoucher() => _order.withVoucher(null),
+      };
+    });
+  }
 
   /// Opens the Payment Method sheet (Figma 1:8821): pay with a saved method
   /// → Order Successful; "Add Payment Method" → the card form (1:8984).
@@ -285,7 +318,11 @@ class _SheetContent extends StatelessWidget {
           minHeight: 38.h,
           child: Text('Promo/voucher', style: AppTextStyles.fieldLabel),
         ),
-        _SelectField(hint: 'Select voucher', onTap: onSelectVoucher),
+        _SelectField(
+          hint: 'Select voucher',
+          value: _voucherText(order),
+          onTap: onSelectVoucher,
+        ),
         // Field end 618; the pinned summary starts at 652 on the 926 frame.
         SizedBox(height: 16.h),
       ],
@@ -333,9 +370,20 @@ class _CheckoutFooter extends StatelessWidget {
           minHeight: 35.h, // delivery 738 → dashed 773
           child: SummaryRow(
             label: 'Delivery:',
-            value: formatUsd(order.deliveryFee),
+            value: order.deliveryFee == 0
+                ? 'FREE'
+                : formatUsd(order.deliveryFee),
           ),
         ),
+        // Not in Figma: shown only while a voucher takes something off.
+        if (order.discount > 0)
+          TopAlignedBox(
+            minHeight: 35.h,
+            child: SummaryRow(
+              label: 'Discount (${order.voucher!.code}):',
+              value: '-${formatUsd(order.discount)}',
+            ),
+          ),
         dashed,
         SizedBox(height: 15.h), // dashed 773 → total 789
         TopAlignedBox(
@@ -355,9 +403,12 @@ class _CheckoutFooter extends StatelessWidget {
 /// Figma "Search"-style select field (1:8805): white pill, 50 tall,
 /// hint (Regular 14 / 1.4, 40%) at 16, 20px chevron 16 from the right.
 class _SelectField extends StatelessWidget {
-  const _SelectField({required this.hint, required this.onTap});
+  const _SelectField({required this.hint, required this.onTap, this.value});
 
   final String hint;
+
+  /// The current choice; shown instead of [hint] (in black) when set.
+  final String? value;
   final VoidCallback onTap;
 
   @override
@@ -365,6 +416,7 @@ class _SelectField extends StatelessWidget {
     return Semantics(
       button: true,
       label: hint,
+      value: value,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -379,7 +431,16 @@ class _SelectField extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Expanded(child: Text(hint, style: AppTextStyles.inputHint)),
+              Expanded(
+                child: Text(
+                  value ?? hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: value == null
+                      ? AppTextStyles.inputHint
+                      : AppTextStyles.input,
+                ),
+              ),
               SvgPicture.asset(
                 AppAssets.dropdownArrow,
                 width: 20.w,
