@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:roomora/app.dart';
+import 'package:roomora/core/routing/app_routes.dart';
 import 'package:roomora/core/theme/app_theme.dart';
 import 'package:roomora/core/widgets/app_bottom_nav_bar.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
@@ -76,10 +78,32 @@ void main() {
     expect(nav.top, closeTo(808 - 25.5, 0.5));
   });
 
-  testWidgets('Tapping a category selects it; the AI chip does not', (
+  testWidgets('Tapping a category selects it; the AI chip opens AI Roomora', (
     tester,
   ) async {
-    await _pump(tester);
+    tester.view.physicalSize = const Size(428, 926);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: AppRoutes.home,
+      routes: [
+        GoRoute(path: AppRoutes.home, builder: (_, __) => const HomeScreen()),
+        GoRoute(
+          path: AppRoutes.ai,
+          builder: (_, __) => const Scaffold(body: Text('AI ROOMORA')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: RoomoraApp.designSize,
+        builder: (_, __) =>
+            MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      ),
+    );
+    await tester.pump();
     CategoryChips chips() => tester.widget(find.byType(CategoryChips));
 
     expect(chips().selected, HomeCatalog.categories[1].kind); // All
@@ -88,7 +112,11 @@ void main() {
     expect(chips().selected, HomeCatalog.categories[2].kind);
 
     await tester.tap(find.bySemanticsLabel('AI assistant'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('AI ROOMORA'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    // The AI chip is an action, not a filter: the selection is unchanged.
     expect(chips().selected, HomeCatalog.categories[2].kind);
   });
 
