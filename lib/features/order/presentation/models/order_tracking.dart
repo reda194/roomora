@@ -70,15 +70,18 @@ class OrderTracking extends Equatable {
           title: 'On the way',
           label: 'Delivery',
           time: formatClock(order.pickupAt),
-          reached: stage.index >= OrderStage.onTheWay.index,
+          reached:
+              stage == OrderStage.onTheWay || stage == OrderStage.delivered,
         ),
         TrackingStep(
           icon: AppAssets.trackPin,
           title: order.order.address.full,
           // Figma: "Houser" — the address's label (Home, Office…).
-          label: stage == OrderStage.delivered
-              ? 'Delivered'
-              : order.order.address.label,
+          label: switch (stage) {
+            OrderStage.delivered => 'Delivered',
+            OrderStage.cancelled => 'Cancelled',
+            _ => order.order.address.label,
+          },
           time: formatClock(order.arrivalAt),
           reached: stage == OrderStage.delivered,
         ),

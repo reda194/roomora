@@ -7,7 +7,8 @@ import '../../../checkout/presentation/models/checkout_order.dart';
 enum OrderStatus { inProgress, completed }
 
 /// Delivery stages shown on Track Order (Figma 1:10538).
-enum OrderStage { atShop, onTheWay, delivered }
+/// [cancelled] is final and only possible from [atShop].
+enum OrderStage { atShop, onTheWay, delivered, cancelled }
 
 /// An order the user has placed.
 class PlacedOrder extends Equatable {
@@ -17,6 +18,7 @@ class PlacedOrder extends Equatable {
     required this.placedAt,
     this.paidWith = '',
     this.deliveredAt,
+    this.cancelledAt,
   });
 
   /// Figma's timeline (02:50 → 03:20 → 03:45): the courier leaves the shop
@@ -35,21 +37,32 @@ class PlacedOrder extends Equatable {
   /// Set when delivery was confirmed early (e.g. by the API / courier).
   final DateTime? deliveredAt;
 
+  /// Set when the user cancelled the order.
+  final DateTime? cancelledAt;
+
+  bool get isCancelled => cancelledAt != null;
+
   DateTime get pickupAt => placedAt.add(pickupAfter);
 
   /// When it was (or is expected to be) delivered.
   DateTime get arrivalAt => deliveredAt ?? placedAt.add(deliveryAfter);
 
   OrderStage stageAt(DateTime now) {
+    if (cancelledAt != null) return OrderStage.cancelled;
     if (deliveredAt != null || !now.isBefore(arrivalAt)) {
       return OrderStage.delivered;
     }
     return now.isBefore(pickupAt) ? OrderStage.atShop : OrderStage.onTheWay;
   }
 
-  OrderStatus statusAt(DateTime now) => stageAt(now) == OrderStage.delivered
-      ? OrderStatus.completed
-      : OrderStatus.inProgress;
+  /// Delivered and cancelled orders are both finished ("Order completed").
+  OrderStatus statusAt(DateTime now) => switch (stageAt(now)) {
+    OrderStage.delivered || OrderStage.cancelled => OrderStatus.completed,
+    _ => OrderStatus.inProgress,
+  };
+
+  /// Orders can be cancelled until the courier picks them up.
+  bool canCancelAt(DateTime now) => stageAt(now) == OrderStage.atShop;
 
   PlacedOrder _delivered(DateTime at) => PlacedOrder(
     id: id,
@@ -59,8 +72,23 @@ class PlacedOrder extends Equatable {
     deliveredAt: at,
   );
 
+  PlacedOrder _cancelled(DateTime at) => PlacedOrder(
+    id: id,
+    order: order,
+    placedAt: placedAt,
+    paidWith: paidWith,
+    cancelledAt: at,
+  );
+
   @override
-  List<Object?> get props => [id, order, placedAt, paidWith, deliveredAt];
+  List<Object?> get props => [
+    id,
+    order,
+    placedAt,
+    paidWith,
+    deliveredAt,
+    cancelledAt,
+  ];
 }
 
 /// App-scoped order history, newest first. In-memory until orders come
@@ -98,6 +126,19 @@ class OrdersCubit extends Cubit<List<PlacedOrder>> {
     );
     emit(List.unmodifiable([placed, ...state]));
     return placed;
+  }
+
+  /// Cancels [id] if it hasn't left the shop; returns whether it did.
+  // TODO: cancel (and refund) via the orders API.
+  bool cancel(String id) {
+    final order = byId(id);
+    if (order == null || !order.canCancelAt(clock())) return false;
+    emit(
+      List.unmodifiable([
+        for (final o in state) o.id == id ? o._cancelled(clock()) : o,
+      ]),
+    );
+    return true;
   }
 
   /// Forgets every order (account deletion).

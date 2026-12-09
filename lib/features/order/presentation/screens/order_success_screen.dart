@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../checkout/presentation/models/checkout_order.dart';
+import '../cubit/orders_cubit.dart';
 
 /// Figma: Order Successful (Payment, 1:9084) — frame 428x926.
 ///
@@ -20,10 +21,13 @@ import '../../../checkout/presentation/models/checkout_order.dart';
 /// Illustration positions are Figma coordinates measured from the header
 /// bottom (y 111): confetti 304, badge centre 452, title 557, subtitle 601.
 class OrderSuccessScreen extends StatelessWidget {
-  const OrderSuccessScreen({super.key, this.order});
+  const OrderSuccessScreen({super.key, this.order, this.placed});
 
-  /// The order just placed (for "View Order"); `null` when opened directly.
+  /// What was ordered; `null` when opened directly.
   final CheckoutOrder? order;
+
+  /// The recorded order, for "View Order" (its details; History if unset).
+  final PlacedOrder? placed;
 
   static const double _headerBottom = 111;
 
@@ -64,8 +68,11 @@ class OrderSuccessScreen extends StatelessWidget {
                   children: [
                     PrimaryButton(
                       label: 'View Order',
-                      // Checkout flow already replaced; History's back goes Home.
-                      onPressed: () => context.go(AppRoutes.orderHistory),
+                      // Checkout flow already replaced: details' back goes to
+                      // History, whose back goes Home.
+                      onPressed: () => placed == null
+                          ? context.go(AppRoutes.orderHistory)
+                          : context.go(AppRoutes.orderDetails, extra: placed),
                     ),
                     SizedBox(height: 16.h), // 752+56 → 824
                     SecondaryButton(label: 'Back to home', onPressed: goHome),

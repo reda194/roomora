@@ -11,6 +11,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_time_format.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
@@ -34,7 +35,7 @@ class OrderDetailsScreen extends StatelessWidget {
     final orders = context.watch<OrdersCubit>();
     final placed = orders.byId(order.id) ?? order;
     final now = orders.clock();
-    final delivered = placed.stageAt(now) == OrderStage.delivered;
+    final stage = placed.stageAt(now);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     void back() {
@@ -46,6 +47,33 @@ class OrderDetailsScreen extends StatelessWidget {
     }
 
     void track() => context.push(AppRoutes.trackOrder, extra: placed);
+
+    Future<void> cancel() async {
+      final refundTo = placed.paidWith.isEmpty
+          ? 'your payment method'
+          : placed.paidWith;
+      final ok = await showConfirmSheet(
+        context,
+        title: 'Cancel this order?',
+        message:
+            "It hasn't left the shop yet, so you can still cancel. You'll "
+            'be refunded to $refundTo.',
+        confirmLabel: 'Cancel Order',
+        cancelLabel: 'Keep Order',
+        destructive: true,
+      );
+      if (!ok || !context.mounted) return;
+      final cancelled = orders.cancel(placed.id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cancelled
+                ? 'Order cancelled. Your refund is on its way.'
+                : 'This order has already left the shop.',
+          ),
+        ),
+      );
+    }
 
     void buyAgain() {
       final cart = context.read<CartCubit>();
@@ -150,26 +178,46 @@ class OrderDetailsScreen extends StatelessWidget {
                           24.w,
                           bottomInset + 12.h,
                         ),
-                        child: delivered
-                            ? Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  PrimaryButton(
-                                    label: 'Buy Again',
-                                    onPressed: buyAgain,
-                                  ),
-                                  SizedBox(height: 16.h),
-                                  SecondaryButton(
-                                    label: 'View Tracking',
-                                    onPressed: track,
-                                  ),
-                                ],
-                              )
-                            : PrimaryButton(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: switch (stage) {
+                            OrderStage.delivered => [
+                              PrimaryButton(
+                                label: 'Buy Again',
+                                onPressed: buyAgain,
+                              ),
+                              SizedBox(height: 16.h),
+                              SecondaryButton(
+                                label: 'View Tracking',
+                                onPressed: track,
+                              ),
+                            ],
+                            OrderStage.cancelled => [
+                              PrimaryButton(
+                                label: 'Buy Again',
+                                onPressed: buyAgain,
+                              ),
+                            ],
+                            OrderStage.atShop => [
+                              PrimaryButton(
                                 label: 'Track Order',
                                 onPressed: track,
                               ),
+                              SizedBox(height: 16.h),
+                              SecondaryButton(
+                                label: 'Cancel Order',
+                                onPressed: cancel,
+                              ),
+                            ],
+                            OrderStage.onTheWay => [
+                              PrimaryButton(
+                                label: 'Track Order',
+                                onPressed: track,
+                              ),
+                            ],
+                          },
+                        ),
                       ),
                     ],
                   ),
@@ -188,6 +236,9 @@ class OrderDetailsScreen extends StatelessWidget {
       OrderStage.atShop => 'Preparing at the shop · arriving $arrival',
       OrderStage.onTheWay => 'On the way · arriving $arrival',
       OrderStage.delivered => 'Delivered ${formatDate(o.arrivalAt)}, $arrival',
+      OrderStage.cancelled =>
+        'Cancelled ${formatDate(o.cancelledAt!)}, '
+            '${formatClock(o.cancelledAt!)} · refunded',
     };
   }
 }

@@ -101,9 +101,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     switch (result) {
       case PayWithSaved():
         final m = result.method;
-        placeOrder(context, _order, paidWith: '${m.title} ${m.detail}');
+        final placed = placeOrder(
+          context,
+          _order,
+          paidWith: '${m.title} ${m.detail}',
+        );
         // `go` replaces the checkout flow so back can't re-submit the order.
-        context.go(AppRoutes.orderSuccess, extra: _order);
+        context.go(AppRoutes.orderSuccess, extra: placed);
       case AddNewPaymentMethod():
         context.push(AppRoutes.payment, extra: _order);
     }

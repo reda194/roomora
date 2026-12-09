@@ -12,7 +12,9 @@ import '../../../../core/widgets/labeled_field.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../checkout/presentation/models/checkout_order.dart';
 import '../../../order/presentation/order_placement.dart';
+import '../../../order/presentation/cubit/orders_cubit.dart';
 import '../models/payment_card.dart';
+import '../models/payment_gateway.dart';
 
 /// Figma: Payment (1:8984, empty) and its filled state (1:9034) — 428x926.
 ///
@@ -74,13 +76,20 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     if (!_card.isValid(now: widget.now)) return;
     FocusScope.of(context).unfocus();
     final order = widget.order;
+    final declined = PaymentGateway.charge(_card, amount: order?.total ?? 0);
+    if (declined != null) {
+      // Nothing placed; the form stays filled in underneath to retry.
+      context.push(AppRoutes.paymentFailed, extra: declined);
+      return;
+    }
+    PlacedOrder? placed;
     if (order != null) {
       final digits = _number.text.replaceAll(RegExp(r'\D'), '');
       final last4 = digits.substring(digits.length - 4);
-      placeOrder(context, order, paidWith: 'Card **** $last4');
+      placed = placeOrder(context, order, paidWith: 'Card **** $last4');
     }
     // `go` replaces the checkout flow so back can't re-submit the order.
-    context.go(AppRoutes.orderSuccess, extra: order);
+    context.go(AppRoutes.orderSuccess, extra: placed ?? order);
   }
 
   @override

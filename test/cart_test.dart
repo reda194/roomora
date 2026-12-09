@@ -70,7 +70,11 @@ Future<(GoRouter, CartCubit)> _pumpApp(
       ),
       GoRoute(
         path: AppRoutes.orderSuccess,
-        builder: (_, s) => OrderSuccessScreen(order: s.extra as CheckoutOrder?),
+        builder: (_, s) => switch (s.extra) {
+          final PlacedOrder p => OrderSuccessScreen(order: p.order, placed: p),
+          final CheckoutOrder o => OrderSuccessScreen(order: o),
+          _ => const OrderSuccessScreen(),
+        },
       ),
       GoRoute(
         path: AppRoutes.productDetails,

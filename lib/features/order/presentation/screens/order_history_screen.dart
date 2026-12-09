@@ -157,13 +157,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                             if (i > 0) SizedBox(height: 16.h),
                             // Not in Figma (single-item orders only): a
                             // cart order lists every item under a caption.
-                            if (orders[i].order.lines.length > 1)
+                            if (_caption(orders[i]) case final caption?)
                               Padding(
                                 padding: EdgeInsets.only(bottom: 8.h),
                                 child: Text(
-                                  '${orders[i].order.itemCount} items · '
-                                  '${formatUsd(orders[i].order.total)}',
-                                  style: AppTextStyles.caption,
+                                  caption,
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: orders[i].isCancelled
+                                        ? AppColors.error
+                                        : null,
+                                  ),
                                 ),
                               ),
                             for (final (j, line)
@@ -219,6 +222,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         ),
       ),
     );
+  }
+
+  /// Not in Figma: a line above an order's cards when it's a cart order
+  /// ("3 items · \$447.80") or was cancelled.
+  static String? _caption(PlacedOrder o) {
+    final parts = [
+      if (o.isCancelled) 'Cancelled',
+      if (o.order.lines.length > 1)
+        '${o.order.itemCount} items · ${formatUsd(o.order.total)}',
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   /// "List your order" (204) → title (435) → subtitle (469).
