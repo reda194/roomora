@@ -79,8 +79,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (applied == null || !mounted) return;
     setState(() => _filter = applied);
     final p = applied.price;
-    final products = HomeCatalog.priced(p.start, p.end);
-    // TODO: filter by tag too once products carry Figma's filter tags.
+    final products = HomeCatalog.filtered(
+      min: p.start,
+      max: p.end,
+      categories: applied.categories,
+    );
+    final tags = applied.categories.isEmpty
+        ? ''
+        : ' · ${applied.categories.join(', ')}';
     context.push(
       AppRoutes.products,
       extra: ProductListArgs(
@@ -88,8 +94,8 @@ class _HomeScreenState extends State<HomeScreen> {
         products: products,
         subtitle:
             '${products.length} items · '
-            '\$${p.start.round()} – \$${p.end.round()}',
-        emptyMessage: 'No products in this price range.',
+            '\$${p.start.round()} – \$${p.end.round()}$tags',
+        emptyMessage: 'Nothing matches these filters.',
       ),
     );
   }

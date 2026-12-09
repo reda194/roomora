@@ -110,8 +110,9 @@ void main() {
     expect(r(find.text(r'$500')).center.dx, closeTo(318, 2));
 
     expect(r(find.text('Category')).top, closeTo(646, 1.5));
-    expect(r(find.text('Electronics')).left, closeTo(40, 0.5)); // 24 + 16
-    expect(r(find.text('Appliance')).top, closeTo(733 + 8, 1.5)); // row 2
+    expect(r(find.text('Armchairs')).left, closeTo(40, 0.5)); // 24 + 16
+    // The furniture tags wrap onto Figma's second row (y 733).
+    expect(r(find.text('Desks')).top, closeTo(733 + 8, 1.5));
     expect(r(find.text('Apply Filter')).center.dy, closeTo(784 + 28, 1.5));
     expect(r(find.text('Clear All')).top, closeTo(856, 1.5));
   });
@@ -124,20 +125,20 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Cloths'));
-    await tester.tap(find.text('Sound'));
+    await tester.tap(find.text('Stools'));
+    await tester.tap(find.text('Tables'));
     await tester.pump();
-    await tester.tap(find.text('Sound')); // toggle off
+    await tester.tap(find.text('Tables')); // toggle off
     await tester.pump();
 
     await tester.tap(find.text('Apply Filter'));
     await tester.pumpAndSettle();
     final host = tester.state<_HostState>(find.byType(_Host));
-    expect(host.result, const FilterCriteria(categories: {'Cloths'}));
+    expect(host.result, const FilterCriteria(categories: {'Stools'}));
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cloths'));
+    await tester.tap(find.text('Stools'));
     await tester.tap(find.text('Clear All'));
     await tester.pump();
     expect(find.text(r'$0'), findsOneWidget);
@@ -173,7 +174,7 @@ void main() {
     tester,
   ) async {
     await _openFromHome(tester);
-    await tester.tap(find.text('Cloths'));
+    await tester.tap(find.text('Stools'));
     await tester.tap(find.text('Apply Filter'));
     await tester.pumpAndSettle();
     // Applying opens the filtered list; come back to Home.
@@ -183,16 +184,16 @@ void main() {
     await tester.tap(find.bySemanticsLabel('All'));
     await tester.pumpAndSettle();
     expect(
-      tester.getSemantics(find.text('Cloths')),
-      containsSemantics(label: 'Cloths', isSelected: true, isButton: true),
+      tester.getSemantics(find.text('Stools')),
+      containsSemantics(label: 'Stools', isSelected: true, isButton: true),
     );
   });
 
-  testWidgets('Filter over Home matches golden (Cloths selected)', (
+  testWidgets('Filter over Home matches golden (Stools selected)', (
     tester,
   ) async {
     await _openFromHome(tester);
-    await tester.tap(find.text('Cloths'));
+    await tester.tap(find.text('Stools'));
     await tester.pumpAndSettle(); // let the tag's selection animation finish
     await tester.runAsync(() async {
       for (final element in find.byType(Image).evaluate()) {

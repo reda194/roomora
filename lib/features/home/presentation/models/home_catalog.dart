@@ -168,4 +168,21 @@ abstract final class HomeCatalog {
     for (final p in all)
       if (p.price >= min && p.price <= max) p,
   ];
+
+  /// Products in [min]..[max] whose category label is in [categories]
+  /// (any category when empty) — the Filter sheet's criteria.
+  static List<Product> filtered({
+    required double min,
+    required double max,
+    Set<String> categories = const {},
+  }) {
+    final kinds = {
+      for (final c in HomeCatalog.categories)
+        if (categories.contains(c.label)) c.kind,
+    };
+    return [
+      for (final p in priced(min, max))
+        if (kinds.isEmpty || kinds.contains(p.category)) p,
+    ];
+  }
 }

@@ -14,13 +14,14 @@ class FilterCriteria extends Equatable {
   /// Figma default selection.
   static const RangeValues defaultPrice = RangeValues(100, 500);
 
-  /// Tag labels exactly as in Figma (Filter, 1:8478).
+  /// Category tags. Figma (Filter, 1:8478) shows template tags
+  /// (Electronics, Cloths, Sound, Appliance, Other) that don't fit a
+  /// furniture store, so these are the Home category chips instead.
   static const List<String> availableCategories = [
-    'Electronics',
-    'Cloths',
-    'Sound',
-    'Appliance',
-    'Other',
+    'Armchairs',
+    'Stools',
+    'Tables',
+    'Desks',
   ];
 
   final RangeValues price;
