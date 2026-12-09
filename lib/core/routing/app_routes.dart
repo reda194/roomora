@@ -17,4 +17,5 @@ abstract final class AppRoutes {
   static const String terms = '/profile/terms';
   static const String payment = '/payment';
   static const String orderSuccess = '/order-success';
+  static const String orderHistory = '/orders';
 }

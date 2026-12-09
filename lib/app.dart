@@ -6,6 +6,7 @@ import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/cart/presentation/cubit/cart_cubit.dart';
 import 'features/home/presentation/models/home_catalog.dart';
+import 'features/order/presentation/cubit/orders_cubit.dart';
 import 'features/profile/presentation/cubit/security_settings_cubit.dart';
 import 'features/profile/presentation/cubit/user_profile_cubit.dart';
 import 'features/search/presentation/cubit/search_history_cubit.dart';
@@ -30,6 +31,7 @@ class RoomoraApp extends StatelessWidget {
           BlocProvider(create: (_) => UserProfileCubit()),
           BlocProvider(create: (_) => SecuritySettingsCubit()),
           BlocProvider(create: (_) => LanguageCubit()),
+          BlocProvider(create: (_) => OrdersCubit()),
           // Placeholder: starts with the six Figma cart items.
           BlocProvider(
             create: (_) => CartCubit.withProducts(HomeCatalog.cartSeed),

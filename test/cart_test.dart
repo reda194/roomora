@@ -15,6 +15,8 @@ import 'package:roomora/features/cart/presentation/widgets/cart_item_card.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
 import 'package:roomora/features/home/presentation/models/home_models.dart';
 import 'package:roomora/features/home/presentation/screens/home_screen.dart';
+import 'package:roomora/features/order/presentation/cubit/orders_cubit.dart';
+import 'package:roomora/features/order/presentation/screens/order_history_screen.dart';
 import 'package:roomora/features/cart/presentation/widgets/swipe_reveal_delete.dart';
 import 'package:roomora/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:roomora/features/product/presentation/screens/product_details_screen.dart';
@@ -46,6 +48,10 @@ Future<(GoRouter, CartCubit)> _pumpApp(
       GoRoute(path: AppRoutes.home, builder: (_, __) => const HomeScreen()),
       GoRoute(path: AppRoutes.cart, builder: (_, __) => const CartScreen()),
       GoRoute(
+        path: AppRoutes.orderHistory,
+        builder: (_, __) => const OrderHistoryScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.payment,
         builder: (_, __) => const PaymentMethodScreen(),
       ),
@@ -61,6 +67,7 @@ Future<(GoRouter, CartCubit)> _pumpApp(
       providers: [
         BlocProvider.value(value: cart),
         BlocProvider(create: (_) => SearchHistoryCubit()),
+        BlocProvider(create: (_) => OrdersCubit()),
       ],
       child: ScreenUtilInit(
         designSize: RoomoraApp.designSize,
@@ -249,7 +256,9 @@ void main() {
     expect(details.product.id, _seed[1].id);
   });
 
-  testWidgets('Home basket button and Bag tab open the Cart', (tester) async {
+  testWidgets('Home basket opens the Cart; Bag tab opens Order history', (
+    tester,
+  ) async {
     final (router, _) = await _pumpApp(tester, initial: AppRoutes.home);
     await tester.tap(find.bySemanticsLabel('Basket'));
     await tester.pumpAndSettle();
@@ -259,7 +268,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Bag'));
     await tester.pumpAndSettle();
-    expect(find.byType(CartScreen), findsOneWidget);
+    expect(find.byType(OrderHistoryScreen), findsOneWidget);
   });
 
   testWidgets('Carousel basket button adds to the cart with feedback', (

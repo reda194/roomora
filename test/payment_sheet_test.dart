@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,11 +12,14 @@ import 'package:roomora/features/checkout/presentation/models/checkout_order.dar
 import 'package:roomora/features/checkout/presentation/screens/checkout_screen.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
 import 'package:roomora/features/home/presentation/models/home_models.dart';
+import 'package:roomora/features/order/presentation/cubit/orders_cubit.dart';
 import 'package:roomora/features/order/presentation/screens/order_success_screen.dart';
 import 'package:roomora/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:roomora/features/payment/presentation/widgets/payment_method_sheet.dart';
 
 import 'helpers/fonts.dart';
+
+late OrdersCubit _orders;
 
 /// Checkout (Duplo, as in Figma) with the Payment Method sheet open.
 Future<GoRouter> _openSheet(WidgetTester tester) async {
@@ -43,13 +47,18 @@ Future<GoRouter> _openSheet(WidgetTester tester) async {
     ],
   );
   addTearDown(router.dispose);
+  _orders = OrdersCubit();
+  addTearDown(_orders.close);
   await tester.pumpWidget(
-    ScreenUtilInit(
-      designSize: RoomoraApp.designSize,
-      builder: (_, __) => MaterialApp.router(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        routerConfig: router,
+    BlocProvider.value(
+      value: _orders,
+      child: ScreenUtilInit(
+        designSize: RoomoraApp.designSize,
+        builder: (_, __) => MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          routerConfig: router,
+        ),
       ),
     ),
   );
@@ -137,6 +146,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(OrderSuccessScreen), findsOneWidget);
     expect(router.canPop(), isFalse);
+    // The placed order is recorded for Order history.
+    expect(_orders.state.single.order.product.id, 'duplo-high-chair');
+    expect(_orders.state.single.status, OrderStatus.inProgress);
   });
 
   testWidgets('Dragging the sheet down dismisses it', (tester) async {

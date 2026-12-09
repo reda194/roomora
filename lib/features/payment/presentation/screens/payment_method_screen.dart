@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,6 +12,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/labeled_field.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../checkout/presentation/models/checkout_order.dart';
+import '../../../order/presentation/cubit/orders_cubit.dart';
 import '../models/payment_card.dart';
 
 /// Figma: Payment (1:8984, empty) and its filled state (1:9034) — 428x926.
@@ -73,8 +75,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     if (!_card.isValid(now: widget.now)) return;
     FocusScope.of(context).unfocus();
     // TODO: charge the card via the payments API before confirming.
+    final order = widget.order;
+    if (order != null) context.read<OrdersCubit>().place(order);
     // `go` replaces the checkout flow so back can't re-submit the order.
-    context.go(AppRoutes.orderSuccess, extra: widget.order);
+    context.go(AppRoutes.orderSuccess, extra: order);
   }
 
   @override

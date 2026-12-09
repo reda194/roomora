@@ -6,6 +6,7 @@ import '../../features/auth/presentation/screens/verification_screen.dart';
 import '../../features/cart/presentation/screens/cart_screen.dart';
 import '../../features/checkout/presentation/models/checkout_order.dart';
 import '../../features/checkout/presentation/screens/checkout_screen.dart';
+import '../../features/order/presentation/screens/order_history_screen.dart';
 import '../../features/order/presentation/screens/order_success_screen.dart';
 import '../../features/payment/presentation/screens/payment_method_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
@@ -122,6 +123,10 @@ final GoRouter appRouter = GoRouter(
             ? state.extra! as CheckoutOrder
             : null,
       ),
+    ),
+    GoRoute(
+      path: AppRoutes.orderHistory,
+      builder: (context, state) => const OrderHistoryScreen(),
     ),
   ],
 );

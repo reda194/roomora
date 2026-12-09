@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,7 @@ import '../../../../core/widgets/summary_row.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../home/presentation/models/home_models.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
+import '../../../order/presentation/cubit/orders_cubit.dart';
 import '../../../payment/presentation/widgets/payment_method_sheet.dart';
 import '../models/checkout_order.dart';
 
@@ -61,6 +63,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     switch (result) {
       case PayWithSaved():
         // TODO: charge result.method via the payments API before confirming.
+        context.read<OrdersCubit>().place(_order);
         // `go` replaces the checkout flow so back can't re-submit the order.
         context.go(AppRoutes.orderSuccess, extra: _order);
       case AddNewPaymentMethod():

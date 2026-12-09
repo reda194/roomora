@@ -15,6 +15,8 @@ import 'package:roomora/features/cart/presentation/cubit/cart_cubit.dart';
 import 'package:roomora/features/cart/presentation/screens/cart_screen.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
 import 'package:roomora/features/home/presentation/screens/home_screen.dart';
+import 'package:roomora/features/order/presentation/cubit/orders_cubit.dart';
+import 'package:roomora/features/order/presentation/screens/order_history_screen.dart';
 import 'package:roomora/features/profile/presentation/cubit/user_profile_cubit.dart';
 import 'package:roomora/features/profile/presentation/screens/personal_info_screen.dart';
 import 'package:roomora/features/profile/presentation/screens/profile_screen.dart';
@@ -40,6 +42,10 @@ Future<GoRouter> _pumpApp(
       ),
       GoRoute(path: AppRoutes.cart, builder: (_, __) => const CartScreen()),
       GoRoute(
+        path: AppRoutes.orderHistory,
+        builder: (_, __) => const OrderHistoryScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.personalInfo,
         builder: (_, __) => const PersonalInfoScreen(),
       ),
@@ -55,6 +61,7 @@ Future<GoRouter> _pumpApp(
       providers: [
         BlocProvider(create: (_) => SearchHistoryCubit()),
         BlocProvider(create: (_) => UserProfileCubit()),
+        BlocProvider(create: (_) => OrdersCubit()),
         BlocProvider(
           create: (_) => CartCubit.withProducts(HomeCatalog.cartSeed),
         ),
@@ -145,13 +152,13 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
-  testWidgets('Profile tabs: Home goes home; Bag and cart open the Cart', (
+  testWidgets('Profile tabs: Home goes home, Bag opens History; cart → Cart', (
     tester,
   ) async {
     final router = await _pumpApp(tester);
     await tester.tap(find.bySemanticsLabel('Bag'));
     await tester.pumpAndSettle();
-    expect(find.byType(CartScreen), findsOneWidget);
+    expect(find.byType(OrderHistoryScreen), findsOneWidget);
 
     router.pop();
     await tester.pumpAndSettle();

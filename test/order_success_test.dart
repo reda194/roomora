@@ -13,6 +13,7 @@ import 'package:roomora/core/widgets/secondary_button.dart';
 import 'package:roomora/features/checkout/presentation/models/checkout_order.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
 import 'package:roomora/features/home/presentation/screens/home_screen.dart';
+import 'package:roomora/features/order/presentation/cubit/orders_cubit.dart';
 import 'package:roomora/features/order/presentation/screens/order_success_screen.dart';
 import 'package:roomora/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:roomora/features/search/presentation/cubit/search_history_cubit.dart';
@@ -67,8 +68,11 @@ Future<GoRouter> _pumpFlow(WidgetTester tester) async {
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
-    BlocProvider(
-      create: (_) => SearchHistoryCubit(),
+    MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => SearchHistoryCubit()),
+        BlocProvider(create: (_) => OrdersCubit()),
+      ],
       child: ScreenUtilInit(
         designSize: RoomoraApp.designSize,
         builder: (_, __) =>

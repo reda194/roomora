@@ -475,6 +475,26 @@ abstract final class AppTextStyles {
     color: const Color(0x33000000),
   );
 
+  /// Poppins Regular 18 / 1.55, tracking -0.36, #121212 (list title,
+  /// e.g. "List your order").
+  static TextStyle get listTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 18.sp,
+    height: 1.55,
+    letterSpacing: -0.36.sp,
+    color: AppColors.heading,
+  );
+
+  /// Poppins Regular 16 / 1.4, black (empty-state title).
+  static TextStyle get emptyTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.4,
+    color: AppColors.primary,
+  );
+
   /// Poppins Regular 16 / 1.8, secondary (FAQ answer).
   static TextStyle get faqAnswer => TextStyle(
     fontFamily: fontFamily,

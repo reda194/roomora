@@ -114,6 +114,9 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: Stack(
+          // Fill the screen so the floating bar stays at the bottom even
+          // when the content is shorter than the viewport.
+          fit: StackFit.expand,
           children: [
             SafeArea(
               bottom: false,
@@ -217,7 +220,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       case AppTab.home:
                         break; // already here
                       case AppTab.bag:
-                        _openCart();
+                        // Figma: Bag tab = order history (cart = basket button).
+                        context.push(AppRoutes.orderHistory);
                       case AppTab.profile:
                         _openProfile();
                       case AppTab.favorites:

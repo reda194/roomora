@@ -27,10 +27,6 @@ class OrderSuccessScreen extends StatelessWidget {
 
   static const double _headerBottom = 111;
 
-  void _viewOrder() {
-    // TODO: open the order details / history (Figma "Order history").
-  }
-
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -66,7 +62,11 @@ class OrderSuccessScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    PrimaryButton(label: 'View Order', onPressed: _viewOrder),
+                    PrimaryButton(
+                      label: 'View Order',
+                      // Checkout flow already replaced; History's back goes Home.
+                      onPressed: () => context.go(AppRoutes.orderHistory),
+                    ),
                     SizedBox(height: 16.h), // 752+56 → 824
                     SecondaryButton(label: 'Back to home', onPressed: goHome),
                   ],

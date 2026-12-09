@@ -54,7 +54,7 @@ class ProfileScreen extends StatelessWidget {
         label: 'Your order',
         iconOffset: const Offset(9, 10),
         mirrorIcon: true, // Figma flips the baggage-cart horizontally
-        onTap: todo,
+        onTap: () => context.push(AppRoutes.orderHistory),
       ),
       _MenuItem(
         icon: AppAssets.menuWishlist,
@@ -117,6 +117,9 @@ class ProfileScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: Stack(
+          // Fill the screen so the floating bar stays at the bottom even
+          // when the content is shorter than the viewport.
+          fit: StackFit.expand,
           children: [
             SafeArea(
               bottom: false,
@@ -167,7 +170,7 @@ class ProfileScreen extends StatelessWidget {
                       case AppTab.home:
                         context.go(AppRoutes.home);
                       case AppTab.bag:
-                        context.push(AppRoutes.cart);
+                        context.push(AppRoutes.orderHistory);
                       case AppTab.favorites:
                         todo();
                       case AppTab.profile:
