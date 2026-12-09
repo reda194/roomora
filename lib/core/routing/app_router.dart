@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/screens/create_account_screen.dart';
 import '../../features/auth/presentation/screens/verification_screen.dart';
+import '../../features/checkout/presentation/screens/checkout_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/search/presentation/screens/search_screen.dart';
+import '../../features/home/presentation/models/home_models.dart';
+import '../../features/product/presentation/screens/product_details_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/splash/presentation/cubit/splash_cubit.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
@@ -42,6 +45,22 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.search,
       builder: (context, state) => const SearchScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.productDetails,
+      // `extra` = the Product to show; without one (e.g. deep link), go Home.
+      redirect: (context, state) =>
+          state.extra is Product ? null : AppRoutes.home,
+      builder: (context, state) =>
+          ProductDetailsScreen(product: state.extra! as Product),
+    ),
+    GoRoute(
+      path: AppRoutes.checkout,
+      // `extra` = the Product being checked out; without one, go Home.
+      redirect: (context, state) =>
+          state.extra is Product ? null : AppRoutes.home,
+      builder: (context, state) =>
+          CheckoutScreen(product: state.extra! as Product),
     ),
   ],
 );

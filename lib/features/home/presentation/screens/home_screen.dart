@@ -68,6 +68,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // TODO: apply price/category filters once catalog data supports it.
   }
 
+  void _openProduct(Product product) =>
+      context.push(AppRoutes.productDetails, extra: product);
+
   void _todo() {
     // TODO: wire to the corresponding screen/flow when it is designed.
   }
@@ -138,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: FeaturedProductCard(
                             product: HomeCatalog.featured[i],
                             onAddToBasket: _todo,
-                            onTap: _todo,
+                            onTap: () => _openProduct(HomeCatalog.featured[i]),
                           ),
                         ),
                       ),
@@ -162,7 +165,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         separatorBuilder: (_, __) => SizedBox(width: 10.w),
                         itemBuilder: (context, i) => CollectionCard(
                           product: HomeCatalog.newCollections[i],
-                          onTap: _todo,
+                          onTap: () =>
+                              _openProduct(HomeCatalog.newCollections[i]),
                         ),
                       ),
                     ),

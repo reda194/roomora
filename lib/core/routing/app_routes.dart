@@ -5,4 +5,6 @@ abstract final class AppRoutes {
   static const String verification = '/verification';
   static const String home = '/home';
   static const String search = '/search';
+  static const String productDetails = '/product';
+  static const String checkout = '/checkout';
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/painting.dart';
 
-/// A product shown in the Home carousel or "New collections" list.
+import '../../../../core/constants/app_assets.dart';
+import '../../../../core/utils/currency.dart';
+
+/// A product shown in the Home carousel, "New collections" list and Details.
 class Product {
   const Product({
     required this.id,
@@ -8,6 +11,11 @@ class Product {
     required this.price,
     required this.image,
     this.imageFrame,
+    this.detailImageFrame,
+    this.description,
+    this.rating = 4.8,
+    this.reviewCount = 251,
+    this.seller = Seller.placeholder,
   });
 
   final String id;
@@ -19,11 +27,56 @@ class Product {
   /// Transparent cut-out product photo.
   final String image;
 
-  /// Art direction from Figma: where the photo sits, as fractions of the
-  /// image box (left, top, width, height). `null` = fill the default slot.
+  /// Art direction from Figma: where the photo sits in its list/card slot,
+  /// as fractions of the image box (left, top, width, height).
+  /// `null` = fill the default slot.
   final Rect? imageFrame;
 
-  String get formattedPrice => '\$${price.toStringAsFixed(2)}';
+  /// Same, for the 380x324 Details image card. `null` = contain, centered.
+  final Rect? detailImageFrame;
+
+  /// Long description; falls back to the Figma copy with this name.
+  final String? description;
+
+  final double rating;
+  final int reviewCount;
+  final Seller seller;
+
+  String get formattedPrice => formatUsd(price);
+
+  /// Placeholder until the catalog API provides real copy (Figma text with
+  /// the product name substituted).
+  String get displayDescription =>
+      description ??
+      'Elevate your home with the $name – built for style, comfort, and '
+          'durability. With plush cushions, UV-resistant fabric, and an '
+          'adjustable reclining back, it’s perfect for indoor or outdoor '
+          'lounging, offering lasting support and timeless elegance.';
+}
+
+/// Shop/designer shown on the product Details screen.
+class Seller {
+  const Seller({
+    required this.name,
+    required this.avatar,
+    required this.followers,
+    this.isVerified = false,
+  });
+
+  final String name;
+  final String avatar;
+
+  /// Display string, e.g. "2.3k".
+  final String followers;
+  final bool isVerified;
+
+  /// Figma placeholder seller.
+  static const placeholder = Seller(
+    name: 'Jane Cooper',
+    avatar: AppAssets.sellerAvatar,
+    followers: '2.3k',
+    isVerified: true,
+  );
 }
 
 /// Kinds of chips in the Home category row.

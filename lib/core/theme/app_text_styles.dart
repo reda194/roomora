@@ -274,6 +274,141 @@ abstract final class AppTextStyles {
     color: AppColors.primary,
   );
 
+  /// Poppins Regular 20, normal line height (product title on Details).
+  static TextStyle get productTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 20.sp,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 14 / 1.2 (rating value, e.g. "4.8").
+  static TextStyle get ratingValue => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.2,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 12 / 1.2, secondary (review count).
+  static TextStyle get ratingCount => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 12.sp,
+    height: 1.2,
+    color: AppColors.textSecondary,
+  );
+
+  /// Poppins Regular 16 / 1.5, secondary (long description).
+  static TextStyle get description => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.5,
+    color: AppColors.textSecondary,
+  );
+
+  /// Poppins Medium 12 / 1.3 (seller name).
+  static TextStyle get labelSmallStrong => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 12.sp,
+    height: 1.3,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 12 / 1.8, secondary (e.g. "2.3k Followers").
+  static TextStyle get caption => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 12.sp,
+    height: 1.8,
+    color: AppColors.textSecondary,
+  );
+
+  /// Poppins Regular 14 / 1.3, white (small pill button, e.g. "Follow").
+  static TextStyle get buttonSmall => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.3,
+    color: AppColors.onPrimary,
+  );
+
+  /// Poppins Regular 14 / 1.8, secondary ("Price" label).
+  static TextStyle get priceLabel => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.8,
+    color: AppColors.textSecondary,
+  );
+
+  /// Poppins SemiBold 24 / 1.3 (large price).
+  static TextStyle get priceLarge => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 24.sp,
+    height: 1.3,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 16 / 1.3, white (icon + label button, "Add to Cart").
+  static TextStyle get buttonRegular => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.3,
+    color: AppColors.onPrimary,
+  );
+
+  /// Poppins Regular 14 / 1.4 (body text, e.g. an address).
+  static TextStyle get bodySmall => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.4,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 14 / 1.3 (quantity value).
+  static TextStyle get quantity => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.3,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Medium 16 / 1.2, tracking 0.08 (summary heading/value).
+  static TextStyle get summaryStrong => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 1.2,
+    letterSpacing: 0.08.sp,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 16 / 1.2, tracking 0.08, secondary (summary label).
+  static TextStyle get summaryLabel => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.2,
+    letterSpacing: 0.08.sp,
+    color: AppColors.textSecondary,
+  );
+
+  /// Poppins Regular 20, normal line height (product name in a list card).
+  static TextStyle get productNameLarge => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 20.sp,
+    color: AppColors.primary,
+  );
+
   /// Poppins Medium 18 / 1.2 (primary button label).
   static TextStyle get button => TextStyle(
     fontFamily: fontFamily,

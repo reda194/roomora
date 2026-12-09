@@ -69,6 +69,8 @@ abstract final class HomeCatalog {
       image: AppAssets.collectionDuploHighChair,
       // Figma: h 106.06%, left -12.38%, top 0, w 121.25%.
       imageFrame: Rect.fromLTWH(-0.1238, 0, 1.2125, 1.0606),
+      // Details (1:8685) uses the same art direction in its 380x324 card.
+      detailImageFrame: Rect.fromLTWH(-0.1238, 0, 1.2125, 1.0606),
     ),
     Product(
       id: 'b2-lounge-chair-collection',

@@ -15,6 +15,24 @@ abstract final class AppAssets {
   static const String smsLock = '$_svgs/sms_lock.svg';
   static const String close = '$_svgs/close.svg';
 
+  // Product details
+  static const String iconButtonBg = '$_svgs/icon_button_bg.svg';
+  static const String bagOutline = '$_svgs/bag_outline.svg';
+  static const String star = '$_svgs/star.svg';
+  static const String verified = '$_svgs/verified.svg';
+  static const String shoppingBagWhite = '$_svgs/shopping_bag_white.svg';
+  static const String dividerFaint = '$_svgs/divider_faint.svg';
+  static const String sellerAvatar = '$_images/seller_avatar.jpg';
+
+  // Checkout
+  static const String qtyButtonBg = '$_svgs/qty_button_bg.svg';
+  static const String minus = '$_svgs/minus.svg';
+  static const String plus = '$_svgs/plus.svg';
+  static const String dividerDashed = '$_svgs/divider_dashed.svg';
+  static const String chevronDown = '$_svgs/chevron_down.svg';
+  static const String locationPin = '$_svgs/location_pin.svg';
+  static const String dropdownArrow = '$_svgs/dropdown_arrow.svg';
+
   // Search
   static const String search = '$_svgs/search.svg';
   static const String history = '$_svgs/history.svg';
