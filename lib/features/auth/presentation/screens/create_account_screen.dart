@@ -12,6 +12,7 @@ import '../../../../core/widgets/labeled_field.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/social_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
+import '../widgets/auth_switch_link.dart';
 import '../widgets/or_divider.dart';
 
 /// Figma: Create Account (1:10634) and its Typing / Filled states
@@ -154,6 +155,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     iconAsset: AppAssets.facebook,
                     label: 'Sign Up with Facebook',
                     onPressed: _signUpWithFacebook,
+                  ),
+                  SizedBox(height: 24.h),
+                  AuthSwitchLink(
+                    question: 'Already have an account?',
+                    action: 'Sign In',
+                    onTap: () => context.go(AppRoutes.signIn),
                   ),
                 ],
               ),

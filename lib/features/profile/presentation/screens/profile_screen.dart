@@ -5,6 +5,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/confirm_sheet.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -107,8 +109,19 @@ class ProfileScreen extends StatelessWidget {
         iconSize: 22,
         label: 'Sign out',
         iconOffset: const Offset(9, 9),
-        // No session yet: return to the start of the auth flow.
-        onTap: () => context.go(AppRoutes.createAccount),
+        onTap: () async {
+          final ok = await showConfirmSheet(
+            context,
+            title: 'Sign out?',
+            message:
+                "You'll need to sign in again to see your orders and "
+                'favorites.',
+            confirmLabel: 'Sign Out',
+          );
+          if (!ok || !context.mounted) return;
+          context.read<AuthCubit>().signOut();
+          context.go(AppRoutes.signIn);
+        },
       ),
     ];
 

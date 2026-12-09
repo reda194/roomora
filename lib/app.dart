@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/favorites/presentation/cubit/favorites_cubit.dart';
 import 'features/address/presentation/cubit/address_book_cubit.dart';
 import 'features/cart/presentation/cubit/cart_cubit.dart';
@@ -36,6 +37,7 @@ class RoomoraApp extends StatelessWidget {
           BlocProvider(create: (_) => LanguageCubit()),
           BlocProvider(create: (_) => OrdersCubit()),
           BlocProvider(create: (_) => AddressBookCubit()),
+          BlocProvider(create: (_) => AuthCubit()),
           BlocProvider(create: (_) => CourierChatCubit()),
           // Placeholder: starts with the six Figma favorites.
           BlocProvider(

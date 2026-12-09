@@ -9,6 +9,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../cubit/splash_cubit.dart';
 
 /// Figma: 01_Onboarding (node 1:11053), frame 428x926.
@@ -19,7 +20,11 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<SplashCubit, SplashState>(
       listener: (context, state) {
-        if (state is SplashCompleted) context.go(AppRoutes.onboarding);
+        if (state is SplashCompleted) {
+          // A restored session skips onboarding and sign-in.
+          final signedIn = context.read<AuthCubit>().state.isSignedIn;
+          context.go(signedIn ? AppRoutes.home : AppRoutes.onboarding);
+        }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,

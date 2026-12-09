@@ -100,6 +100,9 @@ class OrdersCubit extends Cubit<List<PlacedOrder>> {
     return placed;
   }
 
+  /// Forgets every order (account deletion).
+  void clear() => emit(const []);
+
   /// Confirms delivery now (moves the order to "Order completed").
   void markCompleted(String id) => emit(
     List.unmodifiable([

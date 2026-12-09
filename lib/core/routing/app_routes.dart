@@ -3,6 +3,9 @@ abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String createAccount = '/create-account';
   static const String verification = '/verification';
+  static const String signIn = '/sign-in';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
   static const String home = '/home';
   static const String search = '/search';
   static const String notifications = '/notifications';

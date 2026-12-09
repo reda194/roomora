@@ -5,6 +5,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:roomora/app.dart';
+import 'package:roomora/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:roomora/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:roomora/core/constants/app_assets.dart';
 import 'package:roomora/core/routing/app_routes.dart';
 import 'package:roomora/core/theme/app_theme.dart';
@@ -24,6 +26,8 @@ import 'package:roomora/features/search/presentation/cubit/search_history_cubit.
 
 import 'helpers/fonts.dart';
 
+late AuthCubit _auth;
+
 Future<GoRouter> _pumpApp(
   WidgetTester tester, {
   String initial = AppRoutes.profile,
@@ -32,6 +36,8 @@ Future<GoRouter> _pumpApp(
   tester.view.devicePixelRatio = 1;
   tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
   addTearDown(tester.view.reset);
+  _auth = AuthCubit(const AuthState(account: 'arlenemc24@gmail.com'));
+  addTearDown(_auth.close);
   final router = GoRouter(
     initialLocation: initial,
     routes: [
@@ -53,6 +59,7 @@ Future<GoRouter> _pumpApp(
         path: AppRoutes.createAccount,
         builder: (_, __) => const CreateAccountScreen(),
       ),
+      GoRoute(path: AppRoutes.signIn, builder: (_, __) => const SignInScreen()),
     ],
   );
   addTearDown(router.dispose);
@@ -62,6 +69,7 @@ Future<GoRouter> _pumpApp(
         BlocProvider(create: (_) => SearchHistoryCubit()),
         BlocProvider(create: (_) => UserProfileCubit()),
         BlocProvider(create: (_) => OrdersCubit()),
+        BlocProvider.value(value: _auth),
         BlocProvider(
           create: (_) => CartCubit.withProducts(HomeCatalog.cartSeed),
         ),
@@ -173,7 +181,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
-  testWidgets('Sign out returns to Create Account', (tester) async {
+  testWidgets('Sign out asks first, then signs out to Sign In', (tester) async {
     await _pumpApp(tester);
     await tester.scrollUntilVisible(
       find.bySemanticsLabel('Sign out'),
@@ -188,7 +196,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Sign out'));
     await tester.pumpAndSettle();
-    expect(find.byType(CreateAccountScreen), findsOneWidget);
+    // Cancel keeps you signed in.
+    expect(find.text('Sign out?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(_auth.state.isSignedIn, isTrue);
+
+    await tester.tap(find.bySemanticsLabel('Sign out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(_auth.state.isSignedIn, isFalse);
   });
 
   testWidgets('Profile matches golden', (tester) async {

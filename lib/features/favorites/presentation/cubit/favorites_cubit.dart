@@ -10,6 +10,8 @@ class FavoritesCubit extends Cubit<List<Product>> {
 
   bool contains(String productId) => state.any((p) => p.id == productId);
 
+  void clear() => emit(const []);
+
   /// Likes [product], or un-likes it if already liked.
   void toggle(Product product) => emit(
     List.unmodifiable(

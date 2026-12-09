@@ -5,6 +5,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/confirm_sheet.dart';
+import '../../../auth/presentation/account_data.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -133,12 +135,54 @@ class _PasswordSecurityScreenState extends State<PasswordSecurityScreen> {
                       onPressed: _isPasswordValid ? _update : null,
                     ),
                   ),
+                )
+              else
+                // Not in Figma: account deletion (required by the stores
+                // for apps that let users create an account).
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    0,
+                    24.w,
+                    bottomInset + 12.h,
+                  ),
+                  child: Center(
+                    child: Semantics(
+                      button: true,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _deleteAccount,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16.h),
+                          child: Text(
+                            'Delete Account',
+                            style: AppTextStyles.destructiveAction,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _deleteAccount() async {
+    final ok = await showConfirmSheet(
+      context,
+      title: 'Delete your account?',
+      message:
+          'This permanently removes your account, orders, favorites, saved '
+          "addresses and cart. This can't be undone.",
+      confirmLabel: 'Delete Account',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    deleteAccountData(context);
+    context.go(AppRoutes.createAccount);
   }
 
   /// Old / New / Confirm at 204 / 308 / 412 (fields 38 below each label).

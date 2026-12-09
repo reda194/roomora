@@ -10,6 +10,9 @@ class AddressBookCubit extends Cubit<List<ShippingAddress>> {
 
   int _seq = 0;
 
+  /// Removes every saved address (account deletion).
+  void clear() => emit(const []);
+
   /// Saves a new address (an id is assigned) and returns it.
   ShippingAddress add({
     required String label,

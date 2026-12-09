@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/screens/create_account_screen.dart';
+import '../../features/auth/presentation/screens/password_reset_screens.dart';
+import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/auth/presentation/screens/verification_screen.dart';
 import '../../features/cart/presentation/screens/cart_screen.dart';
 import '../../features/checkout/presentation/models/checkout_order.dart';
@@ -54,10 +56,34 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.verification,
-      // `extra` = the email/phone the code was sent to.
-      builder: (context, state) => VerificationScreen(
-        destination: state.extra is String ? state.extra! as String : '',
-      ),
+      // `extra` = the email/phone the code was sent to (sign-up), or
+      // VerificationArgs (e.g. a password reset).
+      builder: (context, state) => switch (state.extra) {
+        final VerificationArgs args => VerificationScreen(
+          destination: args.destination,
+          purpose: args.purpose,
+        ),
+        final String destination => VerificationScreen(
+          destination: destination,
+        ),
+        _ => const VerificationScreen(destination: ''),
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.signIn,
+      builder: (context, state) => const SignInScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.forgotPassword,
+      builder: (context, state) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.resetPassword,
+      // `extra` = the verified email/phone; without one, start over.
+      redirect: (context, state) =>
+          state.extra is String ? null : AppRoutes.forgotPassword,
+      builder: (context, state) =>
+          ResetPasswordScreen(account: state.extra! as String),
     ),
     GoRoute(
       path: AppRoutes.home,

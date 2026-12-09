@@ -27,6 +27,8 @@ class CourierChatCubit extends Cubit<Map<String, List<ChatMessage>>> {
       "Hi, I'm $courierName, your courier. I'll message you when I'm close.";
   static const String autoReply = "Thanks! Got it — I'll keep you posted.";
 
+  void clear() => emit(const {});
+
   List<ChatMessage> thread(String orderId) => state[orderId] ?? const [];
 
   /// Starts the thread with the courier's greeting (once).

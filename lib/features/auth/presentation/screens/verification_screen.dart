@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
@@ -11,6 +12,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
+import '../cubit/auth_cubit.dart';
 import '../widgets/otp_input.dart';
 
 /// Figma: Verification — Typing (1:10946) and Filled (1:10999), 428x926.
@@ -18,11 +20,33 @@ import '../widgets/otp_input.dart';
 /// Scrollable column below the safe area; gaps are Figma layer distances.
 /// "Submit" is disabled until all [codeLength] digits are entered; completing
 /// the code dismisses the keyboard, matching the Filled state.
-class VerificationScreen extends StatefulWidget {
-  const VerificationScreen({super.key, required this.destination});
+/// Why a code is being verified.
+enum VerificationPurpose { signUp, resetPassword }
 
-  /// Email or phone number the code was sent to (from Create Account).
+/// Route `extra` for the Verification screen.
+class VerificationArgs {
+  const VerificationArgs({
+    required this.destination,
+    this.purpose = VerificationPurpose.signUp,
+  });
+
   final String destination;
+  final VerificationPurpose purpose;
+}
+
+class VerificationScreen extends StatefulWidget {
+  const VerificationScreen({
+    super.key,
+    required this.destination,
+    this.purpose = VerificationPurpose.signUp,
+  });
+
+  /// Email or phone number the code was sent to.
+  final String destination;
+
+  /// Sign-up finishes by signing in; a password reset continues to the
+  /// New Password screen.
+  final VerificationPurpose purpose;
 
   static const int codeLength = 5;
 
@@ -47,7 +71,11 @@ class _VerificationScreenState extends State<VerificationScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(AppRoutes.createAccount);
+      context.go(
+        widget.purpose == VerificationPurpose.signUp
+            ? AppRoutes.createAccount
+            : AppRoutes.signIn,
+      );
     }
   }
 
@@ -55,7 +83,16 @@ class _VerificationScreenState extends State<VerificationScreen> {
     if (!_isComplete) return;
     _codeFocus.unfocus();
     // TODO: verify the code with the API before continuing.
-    context.go(AppRoutes.home);
+    switch (widget.purpose) {
+      case VerificationPurpose.signUp:
+        context.read<AuthCubit>().signedUp(widget.destination);
+        context.go(AppRoutes.home);
+      case VerificationPurpose.resetPassword:
+        context.pushReplacement(
+          AppRoutes.resetPassword,
+          extra: widget.destination,
+        );
+    }
   }
 
   void _resend() {
