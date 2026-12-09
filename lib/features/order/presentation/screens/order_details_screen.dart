@@ -1,0 +1,260 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_assets.dart';
+import '../../../../core/routing/app_routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/date_time_format.dart';
+import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/top_aligned_box.dart';
+import '../../../cart/presentation/cubit/cart_cubit.dart';
+import '../../../cart/presentation/widgets/cart_item_card.dart';
+import '../../../checkout/presentation/widgets/order_summary.dart';
+import '../cubit/orders_cubit.dart';
+
+/// Order details / receipt — not in Figma; composed from the Checkout
+/// layout (1:8723): header, the order's item cards, then a white sheet
+/// (top radius 24) with status, address, payment and voucher sections and
+/// the same order summary. In progress: "Track Order". Delivered: "Buy
+/// Again" (adds everything to the cart) and "View Tracking".
+class OrderDetailsScreen extends StatelessWidget {
+  const OrderDetailsScreen({super.key, required this.order});
+
+  final PlacedOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final orders = context.watch<OrdersCubit>();
+    final placed = orders.byId(order.id) ?? order;
+    final now = orders.clock();
+    final delivered = placed.stageAt(now) == OrderStage.delivered;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    void back() {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(AppRoutes.orderHistory);
+      }
+    }
+
+    void track() => context.push(AppRoutes.trackOrder, extra: placed);
+
+    void buyAgain() {
+      final cart = context.read<CartCubit>();
+      for (final line in placed.order.lines) {
+        cart.add(line.product, quantity: line.quantity);
+      }
+      context.push(AppRoutes.cart);
+    }
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
+                child: _Header(onBack: back),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: CartItemCard.height * 2 + 16.h,
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.symmetric(horizontal: 24.w),
+                  itemCount: placed.order.lines.length,
+                  separatorBuilder: (_, __) => SizedBox(height: 16.h),
+                  itemBuilder: (context, i) {
+                    final line = placed.order.lines[i];
+                    return CartItemCard(
+                      product: line.product,
+                      quantity: line.quantity,
+                      onDecrease: null,
+                      onIncrease: null,
+                      readOnly: true,
+                      onTap: () => context.push(
+                        AppRoutes.productDetails,
+                        extra: line.product,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: 34.h),
+              Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(24.r),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 16.h),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _Section(
+                                title: 'Status',
+                                body: _statusText(placed, now),
+                              ),
+                              _Section(
+                                title: 'Order',
+                                body:
+                                    '#${placed.id} · Placed '
+                                    '${formatDate(placed.placedAt)}, '
+                                    '${formatClock(placed.placedAt)}',
+                              ),
+                              _Section(
+                                title: 'Address',
+                                icon: AppAssets.locationPin,
+                                body:
+                                    '${placed.order.address.label} · '
+                                    '${placed.order.address.full}',
+                              ),
+                              _Section(
+                                title: 'Payment method',
+                                body: placed.paidWith.isEmpty
+                                    ? 'Paid'
+                                    : placed.paidWith,
+                              ),
+                              if (placed.order.voucher case final v?)
+                                _Section(
+                                  title: 'Promo/voucher',
+                                  body: '${v.code} · ${v.title}',
+                                ),
+                              OrderSummary(order: placed.order),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          24.w,
+                          0,
+                          24.w,
+                          bottomInset + 12.h,
+                        ),
+                        child: delivered
+                            ? Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  PrimaryButton(
+                                    label: 'Buy Again',
+                                    onPressed: buyAgain,
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  SecondaryButton(
+                                    label: 'View Tracking',
+                                    onPressed: track,
+                                  ),
+                                ],
+                              )
+                            : PrimaryButton(
+                                label: 'Track Order',
+                                onPressed: track,
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _statusText(PlacedOrder o, DateTime now) {
+    final arrival = formatClock(o.arrivalAt);
+    return switch (o.stageAt(now)) {
+      OrderStage.atShop => 'Preparing at the shop · arriving $arrival',
+      OrderStage.onTheWay => 'On the way · arriving $arrival',
+      OrderStage.delivered => 'Delivered ${formatDate(o.arrivalAt)}, $arrival',
+    };
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48.w,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppBackButton(onPressed: onBack),
+          ),
+          Text('Order Details', style: AppTextStyles.appBarTitle),
+        ],
+      ),
+    );
+  }
+}
+
+/// A Checkout-style section: Medium 16 title (38 to the content), the
+/// content (Regular 14), then a faint divider with 15 below.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.body, this.icon});
+
+  final String title;
+  final String body;
+  final String? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TopAlignedBox(
+          minHeight: 38.h,
+          child: Text(title, style: AppTextStyles.fieldLabel),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (icon != null) ...[
+              Padding(
+                padding: EdgeInsets.only(top: 2.h),
+                child: SvgPicture.asset(icon!, width: 16.w, height: 16.w),
+              ),
+              SizedBox(width: 4.w),
+            ],
+            Expanded(child: Text(body, style: AppTextStyles.bodySmall)),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        SvgPicture.asset(
+          AppAssets.dividerFaint,
+          width: double.infinity,
+          height: 1,
+          fit: BoxFit.fill,
+        ),
+        SizedBox(height: 15.h),
+      ],
+    );
+  }
+}

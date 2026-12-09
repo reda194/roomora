@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/utils/date_time_format.dart';
+import '../cubit/orders_cubit.dart';
 
 /// One stop on the delivery timeline ("Upbox Bag · Shop · 02:50 PM").
 class TrackingStep extends Equatable {
@@ -39,37 +41,50 @@ class OrderTracking extends Equatable {
   final String courierPhoto;
   final List<TrackingStep> steps;
 
-  // TODO: fetch live tracking from the orders API; this is Figma's
-  // placeholder content (Track Order 1:10538).
-  static const demo = OrderTracking(
-    courierName: 'James',
-    courierRole: 'Courier',
-    courierPhoto: AppAssets.courierAvatar,
-    steps: [
-      TrackingStep(
-        icon: AppAssets.trackStore,
-        title: 'Upbox Bag',
-        label: 'Shop',
-        time: '02:50 PM',
-        reached: true,
-      ),
-      TrackingStep(
-        icon: AppAssets.trackBike,
-        title: 'On the way',
-        label: 'Delivery',
-        time: '03:20 PM',
-        reached: true,
-      ),
-      TrackingStep(
-        icon: AppAssets.trackPin,
-        title: '515 San Diego, California',
-        // Figma: "Houser" (copy slip).
-        label: 'House',
-        time: '03:45 PM',
-        reached: false,
-      ),
-    ],
-  );
+  /// The Figma courier (Track Order 1:10538).
+  // TODO: assign the real courier from the orders API.
+  static const String demoCourierName = 'James';
+
+  /// Figma's store step title ("Upbox Bag").
+  static const String storeName = 'Upbox Bag';
+
+  /// Builds the timeline for [order] as of [now]: shop (placed) → on the
+  /// way (pickup) → the delivery address (arrival / ETA). Matches Figma
+  /// for an order placed at 02:50 PM to "515 San Diego, California".
+  factory OrderTracking.forOrder(PlacedOrder order, {required DateTime now}) {
+    final stage = order.stageAt(now);
+    return OrderTracking(
+      courierName: demoCourierName,
+      courierRole: 'Courier',
+      courierPhoto: AppAssets.courierAvatar,
+      steps: [
+        TrackingStep(
+          icon: AppAssets.trackStore,
+          title: storeName,
+          label: 'Shop',
+          time: formatClock(order.placedAt),
+          reached: true,
+        ),
+        TrackingStep(
+          icon: AppAssets.trackBike,
+          title: 'On the way',
+          label: 'Delivery',
+          time: formatClock(order.pickupAt),
+          reached: stage.index >= OrderStage.onTheWay.index,
+        ),
+        TrackingStep(
+          icon: AppAssets.trackPin,
+          title: order.order.address.full,
+          // Figma: "Houser" — the address's label (Home, Office…).
+          label: stage == OrderStage.delivered
+              ? 'Delivered'
+              : order.order.address.label,
+          time: formatClock(order.arrivalAt),
+          reached: stage == OrderStage.delivered,
+        ),
+      ],
+    );
+  }
 
   @override
   List<Object?> get props => [courierName, courierRole, courierPhoto, steps];

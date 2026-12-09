@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -40,6 +42,25 @@ class OrderHistoryScreen extends StatefulWidget {
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   late OrderStatus _status = widget.initialStatus;
 
+  /// Re-reads the clock so delivered orders move to "Order completed"
+  /// while the screen is open.
+  late final Timer _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _ticker.cancel();
+    super.dispose();
+  }
+
   /// The in-progress order picked for "Track Now".
   String? _selectedId;
 
@@ -49,7 +70,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (_tracking) {
       setState(() => _selectedId = _selectedId == order.id ? null : order.id);
     } else {
-      context.push(AppRoutes.productDetails, extra: order.order.leadProduct);
+      context.push(AppRoutes.orderDetails, extra: order);
     }
   }
 

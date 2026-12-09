@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -20,21 +23,43 @@ import '../models/order_tracking.dart';
 /// y 362 (radius 24, grab bar at 378) holds the courier row (y 400), the
 /// "Progress of your Order" timeline (y 505) and an outlined "Back to home"
 /// pinned 12 above the home indicator (y 824).
-class TrackOrderScreen extends StatelessWidget {
-  const TrackOrderScreen({
-    super.key,
-    required this.order,
-    this.tracking = OrderTracking.demo,
-  });
+class TrackOrderScreen extends StatefulWidget {
+  const TrackOrderScreen({super.key, required this.order});
 
-  /// The order being tracked (from History's "Track Now").
+  /// The order being tracked (from History's "Track Now"); its latest
+  /// state is read from [OrdersCubit].
   final PlacedOrder order;
-  final OrderTracking tracking;
 
   static double get sheetTop => 362.h;
 
   @override
+  State<TrackOrderScreen> createState() => _TrackOrderScreenState();
+}
+
+class _TrackOrderScreenState extends State<TrackOrderScreen> {
+  /// Re-reads the clock so stages advance while the screen is open.
+  late final Timer _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _ticker.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final orders = context.watch<OrdersCubit>();
+    final order = orders.byId(widget.order.id) ?? widget.order;
+    final tracking = OrderTracking.forOrder(order, now: orders.clock());
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -72,7 +97,7 @@ class TrackOrderScreen extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: sheetTop,
+              top: TrackOrderScreen.sheetTop,
               bottom: 0,
               child: _Sheet(
                 tracking: tracking,

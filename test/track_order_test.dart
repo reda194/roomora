@@ -8,6 +8,7 @@ import 'package:roomora/core/routing/app_routes.dart';
 import 'package:roomora/core/theme/app_theme.dart';
 import 'package:roomora/core/widgets/app_back_button.dart';
 import 'package:roomora/core/widgets/secondary_button.dart';
+import 'package:roomora/features/address/presentation/models/shipping_address.dart';
 import 'package:roomora/features/cart/presentation/cubit/cart_cubit.dart';
 import 'package:roomora/features/checkout/presentation/models/checkout_order.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
@@ -73,8 +74,21 @@ Future<GoRouter> _pumpApp(
   return router;
 }
 
-OrdersCubit _oneOrder() =>
-    OrdersCubit()..place(CheckoutOrder.single(HomeCatalog.cartSeed[4]));
+/// Figma's state: placed 02:50 PM to "515 San Diego, California", viewed
+/// at 03:30 PM (on the way; ETA 03:45 PM).
+late DateTime _now;
+
+OrdersCubit _oneOrder() {
+  _now = DateTime(2026, 12, 9, 14, 50);
+  final orders = OrdersCubit(clock: () => _now)
+    ..place(
+      CheckoutOrder.single(
+        HomeCatalog.cartSeed[4],
+      ).withAddress(ShippingAddress.office),
+    );
+  _now = DateTime(2026, 12, 9, 15, 30);
+  return orders;
+}
 
 void main() {
   setUpAll(loadPoppins);
@@ -114,7 +128,11 @@ void main() {
       expect(t.left, closeTo(24 + 46.48 + 18.59, 0.5), reason: title);
       expect(t.top, closeTo(549.6 + 84.83 * i + 0.52, 1.5), reason: title);
     }
-    expect(find.text('House'), findsOneWidget); // Figma: "Houser"
+    // Figma times; "Houser" in Figma is the address label.
+    expect(find.text('02:50 PM'), findsOneWidget);
+    expect(find.text('03:20 PM'), findsOneWidget);
+    expect(find.text('03:45 PM'), findsOneWidget);
+    expect(find.text('Office'), findsOneWidget);
 
     expect(
       r(find.byType(SecondaryButton)),

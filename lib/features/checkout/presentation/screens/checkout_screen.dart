@@ -9,10 +9,8 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/currency.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/summary_row.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
 import '../../../cart/presentation/cubit/cart_cubit.dart';
@@ -20,6 +18,7 @@ import '../../../order/presentation/order_placement.dart';
 import '../../../payment/presentation/widgets/payment_method_sheet.dart';
 import '../../../address/presentation/widgets/address_sheet.dart';
 import '../models/checkout_order.dart';
+import '../widgets/order_summary.dart';
 import '../widgets/voucher_sheet.dart';
 
 /// The voucher field's text: "WELCOME10 · 10% off your order", or a note
@@ -330,9 +329,8 @@ class _SheetContent extends StatelessWidget {
   }
 }
 
-/// Pinned order summary + CTA (Figma y 652–880): "SubTotal", dashed line,
-/// item and delivery rows, dashed line, "Order total", Checkout button.
-/// Pinned so the totals and CTA stay fully visible on shorter phones.
+/// Pinned order summary + CTA (Figma y 652–880). Pinned so the totals and
+/// CTA stay fully visible on shorter phones.
 class _CheckoutFooter extends StatelessWidget {
   const _CheckoutFooter({required this.order, required this.onCheckout});
 
@@ -341,59 +339,11 @@ class _CheckoutFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dashed = SvgPicture.asset(
-      AppAssets.dividerDashed,
-      width: double.infinity,
-      height: 1,
-      fit: BoxFit.fill,
-    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TopAlignedBox(
-          minHeight: 35.h, // "SubTotal" 652 → dashed 687
-          child: Text('SubTotal', style: AppTextStyles.summaryStrong),
-        ),
-        dashed,
-        SizedBox(height: 15.h), // dashed 687 → item 703
-        TopAlignedBox(
-          minHeight: 35.h, // item 703 → delivery 738
-          child: SummaryRow(
-            label: order.lines.length == 1
-                ? 'Item (${order.itemCount}x):'
-                : 'Items (${order.itemCount}x):',
-            value: formatUsd(order.subtotal),
-          ),
-        ),
-        TopAlignedBox(
-          minHeight: 35.h, // delivery 738 → dashed 773
-          child: SummaryRow(
-            label: 'Delivery:',
-            value: order.deliveryFee == 0
-                ? 'FREE'
-                : formatUsd(order.deliveryFee),
-          ),
-        ),
-        // Not in Figma: shown only while a voucher takes something off.
-        if (order.discount > 0)
-          TopAlignedBox(
-            minHeight: 35.h,
-            child: SummaryRow(
-              label: 'Discount (${order.voucher!.code}):',
-              value: '-${formatUsd(order.discount)}',
-            ),
-          ),
-        dashed,
-        SizedBox(height: 15.h), // dashed 773 → total 789
-        TopAlignedBox(
-          minHeight: 35.h, // total 789 → button 824
-          child: SummaryRow(
-            label: 'Order total',
-            value: formatUsd(order.total),
-            labelStyle: AppTextStyles.summaryStrong,
-          ),
-        ),
+        OrderSummary(order: order),
         PrimaryButton(label: 'Checkout', onPressed: onCheckout),
       ],
     );
