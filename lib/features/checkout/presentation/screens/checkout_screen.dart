@@ -48,12 +48,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  // TODO: wire these to the address / payment / voucher flows and the order
-  // API as the following Figma screens are implemented.
+  // TODO: wire to the address / voucher flows once they are designed.
   void _editAddress() {}
-  void _selectPayment() {}
   void _selectVoucher() {}
-  void _checkout() {}
+
+  /// Card details are entered on the Payment Method screen (Figma 1:8984).
+  void _selectPayment() => context.push(AppRoutes.payment, extra: _order);
+
+  /// No payment method is chosen yet, so Checkout continues to payment.
+  void _checkout() => _selectPayment();
 
   @override
   Widget build(BuildContext context) {

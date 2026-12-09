@@ -8,6 +8,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/labeled_field.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/social_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
@@ -97,7 +98,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                       ],
                     ),
                   ),
-                  _LabeledField(
+                  LabeledField(
                     label: 'Username',
                     field: AppTextField(
                       controller: _username,
@@ -107,7 +108,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     ),
                   ),
                   SizedBox(height: 16.h),
-                  _LabeledField(
+                  LabeledField(
                     label: 'Email or Phone Number',
                     field: AppTextField(
                       controller: _emailOrPhone,
@@ -121,7 +122,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     ),
                   ),
                   SizedBox(height: 16.h),
-                  _LabeledField(
+                  LabeledField(
                     label: 'Password',
                     field: AppTextField(
                       controller: _password,
@@ -160,29 +161,6 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Field label (Medium 16 / 1.4); the input starts 38 below the label's top,
-/// as in Figma (e.g. label 153 → field 191).
-class _LabeledField extends StatelessWidget {
-  const _LabeledField({required this.label, required this.field});
-
-  final String label;
-  final Widget field;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TopAlignedBox(
-          minHeight: 38.h,
-          child: Text(label, style: AppTextStyles.fieldLabel),
-        ),
-        field,
-      ],
     );
   }
 }

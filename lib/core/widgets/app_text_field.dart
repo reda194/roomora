@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -19,6 +20,8 @@ class AppTextField extends StatefulWidget {
     this.textInputAction,
     this.autofillHints,
     this.onSubmitted,
+    this.inputFormatters,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   final TextEditingController controller;
@@ -28,6 +31,8 @@ class AppTextField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextCapitalization textCapitalization;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -60,6 +65,8 @@ class _AppTextFieldState extends State<AppTextField> {
               textInputAction: widget.textInputAction,
               autofillHints: widget.autofillHints,
               onSubmitted: widget.onSubmitted,
+              inputFormatters: widget.inputFormatters,
+              textCapitalization: widget.textCapitalization,
               style: AppTextStyles.input,
               cursorColor: AppColors.primary,
               decoration: InputDecoration.collapsed(
