@@ -9,22 +9,31 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/currency.dart';
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/summary_row.dart';
+import '../../../../core/widgets/top_aligned_box.dart';
 import '../cubit/cart_cubit.dart';
 import '../widgets/cart_item_card.dart';
+import '../widgets/swipe_reveal_delete.dart';
 
-/// Figma: Cart (1:7938) — frame 428x926.
+/// Figma: Cart (1:7938) and its swipe / summary state (1:8118) — 428x926.
 ///
-/// Header (back, "Add to Cart" as in Figma, basket) then a scrolling list
-/// of [CartItemCard]s from y 135, 16 apart. Not in Figma: swipe left to
-/// remove an item, and an empty-cart message.
+/// Header (back, "Add to Cart" as in Figma, basket), a scrolling list of
+/// [CartItemCard]s from y 135 (16 apart) — swipe an item right to reveal
+/// its trash button — and a pinned white summary sheet from y 687 with
+/// Sub Total, Shipping (FREE), Order total and "Continue". The list scrolls
+/// under the sheet, as in Figma. Not in Figma: the empty-cart message.
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
+  /// Figma sheet: y 687 → bottom of the 926 frame.
+  static double sheetHeight(BuildContext context) =>
+      239.h - 34.h + MediaQuery.paddingOf(context).bottom;
+
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-
     void back() {
       if (context.canPop()) {
         context.pop();
@@ -37,67 +46,147 @@ class CartScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                child: _Header(onBack: back),
-              ),
-              SizedBox(height: 24.h), // header end 111 → first card 135
-              Expanded(
-                child: BlocBuilder<CartCubit, List<CartItem>>(
-                  builder: (context, items) {
-                    if (items.isEmpty) {
-                      return Center(
-                        child: Text(
-                          'Your cart is empty',
-                          style: AppTextStyles.bodySecondary,
-                        ),
-                      );
-                    }
-                    final cart = context.read<CartCubit>();
-                    return ListView.separated(
-                      padding: EdgeInsets.fromLTRB(
-                        24.w,
-                        0,
-                        24.w,
-                        bottomInset + 16.h,
+        body: BlocBuilder<CartCubit, List<CartItem>>(
+          builder: (context, items) {
+            final cart = context.read<CartCubit>();
+            return Stack(
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
+                        child: _Header(onBack: back),
                       ),
-                      itemCount: items.length,
-                      separatorBuilder: (_, __) => SizedBox(height: 16.h),
-                      itemBuilder: (context, i) {
-                        final item = items[i];
-                        final id = item.product.id;
-                        return Dismissible(
-                          key: ValueKey(id),
-                          direction: DismissDirection.endToStart,
-                          background: const _RemoveBackground(),
-                          onDismissed: (_) => cart.remove(id),
-                          child: CartItemCard(
-                            product: item.product,
-                            quantity: item.quantity,
-                            onDecrease: item.quantity > CartItem.minQuantity
-                                ? () => cart.setQuantity(id, item.quantity - 1)
-                                : null,
-                            onIncrease: item.quantity < CartItem.maxQuantity
-                                ? () => cart.setQuantity(id, item.quantity + 1)
-                                : null,
-                            onTap: () => context.push(
-                              AppRoutes.productDetails,
-                              extra: item.product,
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
+                      SizedBox(height: 24.h), // header end 111 → card 135
+                      Expanded(
+                        child: items.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'Your cart is empty',
+                                  style: AppTextStyles.bodySecondary,
+                                ),
+                              )
+                            : _CartList(
+                                items: items,
+                                cart: cart,
+                                // Last item can scroll clear of the sheet.
+                                bottomPadding: sheetHeight(context) + 16.h,
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+                if (items.isNotEmpty)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: _SummarySheet(
+                      subtotal: cart.subtotal,
+                      onContinue: () => context.push(AppRoutes.payment),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
+      ),
+    );
+  }
+}
+
+class _CartList extends StatelessWidget {
+  const _CartList({
+    required this.items,
+    required this.cart,
+    required this.bottomPadding,
+  });
+
+  final List<CartItem> items;
+  final CartCubit cart;
+  final double bottomPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      // Horizontal overflow: a revealed card slides past the right edge.
+      clipBehavior: Clip.none,
+      padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, bottomPadding),
+      itemCount: items.length,
+      separatorBuilder: (_, __) => SizedBox(height: 16.h),
+      itemBuilder: (context, i) {
+        final item = items[i];
+        final id = item.product.id;
+        return SwipeRevealDelete(
+          key: ValueKey(id),
+          deleteLabel: 'Remove ${item.product.name}',
+          onDelete: () => cart.remove(id),
+          child: CartItemCard(
+            product: item.product,
+            quantity: item.quantity,
+            onDecrease: item.quantity > CartItem.minQuantity
+                ? () => cart.setQuantity(id, item.quantity - 1)
+                : null,
+            onIncrease: item.quantity < CartItem.maxQuantity
+                ? () => cart.setQuantity(id, item.quantity + 1)
+                : null,
+            onTap: () =>
+                context.push(AppRoutes.productDetails, extra: item.product),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Figma summary sheet (1:8250): white, top radius 24. Sub Total 703,
+/// Shipping 738, dashed line 773, Order total 789, Continue button 824.
+class _SummarySheet extends StatelessWidget {
+  const _SummarySheet({required this.subtotal, required this.onContinue});
+
+  final double subtotal;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, bottomInset + 12.h),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TopAlignedBox(
+            minHeight: 35.h, // Sub Total 703 → Shipping 738
+            child: SummaryRow(label: 'Sub Total', value: formatUsd(subtotal)),
+          ),
+          TopAlignedBox(
+            minHeight: 35.h, // Shipping 738 → dashed 773
+            child: const SummaryRow(label: 'Shipping', value: 'FREE'),
+          ),
+          SvgPicture.asset(
+            AppAssets.dividerDashed,
+            width: double.infinity,
+            height: 1,
+            fit: BoxFit.fill,
+          ),
+          SizedBox(height: 15.h), // dashed 773 → total 789
+          TopAlignedBox(
+            minHeight: 35.h, // total 789 → button 824
+            child: SummaryRow(
+              label: 'Order total',
+              value: formatUsd(subtotal), // free shipping
+              labelStyle: AppTextStyles.summaryStrong,
+            ),
+          ),
+          PrimaryButton(label: 'Continue', onPressed: onContinue),
+        ],
       ),
     );
   }
@@ -150,19 +239,6 @@ class _Header extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _RemoveBackground extends StatelessWidget {
-  const _RemoveBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.centerRight,
-      padding: EdgeInsets.only(right: 24.w),
-      child: Text('Remove', style: AppTextStyles.destructiveAction),
     );
   }
 }

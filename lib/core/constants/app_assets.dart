@@ -33,7 +33,10 @@ abstract final class AppAssets {
   static const String locationPin = '$_svgs/location_pin.svg';
   static const String dropdownArrow = '$_svgs/dropdown_arrow.svg';
 
-  // Cart (placeholder catalog content from Figma)
+  // Cart
+  static const String delete = '$_svgs/delete.svg';
+
+  // Cart products (placeholder catalog content from Figma)
   static const String productSolaceChairClassic =
       '$_images/product_solace_chair_classic.png';
   static const String productD4LoungeArmWood =

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:roomora/app.dart';
+import 'package:roomora/core/constants/app_assets.dart';
 import 'package:roomora/core/routing/app_routes.dart';
 import 'package:roomora/core/theme/app_theme.dart';
 import 'package:roomora/core/widgets/app_back_button.dart';
@@ -13,6 +15,8 @@ import 'package:roomora/features/cart/presentation/widgets/cart_item_card.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
 import 'package:roomora/features/home/presentation/models/home_models.dart';
 import 'package:roomora/features/home/presentation/screens/home_screen.dart';
+import 'package:roomora/features/cart/presentation/widgets/swipe_reveal_delete.dart';
+import 'package:roomora/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:roomora/features/product/presentation/screens/product_details_screen.dart';
 import 'package:roomora/features/search/presentation/cubit/search_history_cubit.dart';
 
@@ -41,6 +45,10 @@ Future<(GoRouter, CartCubit)> _pumpApp(
     routes: [
       GoRoute(path: AppRoutes.home, builder: (_, __) => const HomeScreen()),
       GoRoute(path: AppRoutes.cart, builder: (_, __) => const CartScreen()),
+      GoRoute(
+        path: AppRoutes.payment,
+        builder: (_, __) => const PaymentMethodScreen(),
+      ),
       GoRoute(
         path: AppRoutes.productDetails,
         builder: (_, s) => ProductDetailsScreen(product: s.extra! as Product),
@@ -134,14 +142,101 @@ void main() {
     expect(cart.itemFor(_seed[0].id)?.quantity, 1);
   });
 
-  testWidgets('Swipe left removes an item; empty cart shows a message', (
+  testWidgets('Swipe right reveals the trash (Figma x 24 → 82); tap deletes', (
     tester,
   ) async {
+    final (_, cart) = await _pumpApp(tester);
+    final oxEyes = find.byType(CartItemCard).at(3); // Figma's swiped item
+    await tester.drag(oxEyes, const Offset(80, 0));
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(oxEyes).left, closeTo(82, 0.5));
+    // Figma: 38px "Delete" frame at (24, 566); icon 28.5x31.67 centred in it.
+    final icon = tester.getRect(
+      find.descendant(
+        of: find.byType(SwipeRevealDelete).at(3), // every row has its own
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is SvgPicture &&
+              w.bytesLoader.toString().contains(AppAssets.delete),
+        ),
+      ),
+    );
+    expect(icon.center.dx, closeTo(24 + 19, 0.5));
+    expect(icon.center.dy, closeTo(566 + 19, 1));
+    expect(icon.width, closeTo(28.5, 0.01));
+    expect(icon.height, closeTo(31.6667, 0.01));
+
+    await tester.tapAt(icon.center);
+    await tester.pumpAndSettle();
+    expect(cart.itemFor('ox-eyes-chair'), isNull);
+    expect(cart.state.length, _seed.length - 1);
+  });
+
+  testWidgets('Short swipe springs back; tapping an open card closes it', (
+    tester,
+  ) async {
+    final (_, cart) = await _pumpApp(tester);
+    final first = find.byType(CartItemCard).first;
+
+    await tester.drag(first, const Offset(20, 0)); // under half the reveal
+    await tester.pumpAndSettle();
+    expect(tester.getRect(first).left, closeTo(24, 0.5));
+
+    await tester.drag(first, const Offset(80, 0));
+    await tester.pumpAndSettle();
+    // The open card's overlay intentionally catches this tap.
+    await tester.tap(find.text('Duplo high chair'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(first).left, closeTo(24, 0.5)); // closed …
+    expect(find.byType(ProductDetailsScreen), findsNothing); // … not opened
+    expect(cart.state.length, _seed.length);
+  });
+
+  testWidgets('Screen readers can remove via a custom action', (tester) async {
     final (_, cart) = await _pumpApp(tester, cartProducts: [_seed[0]]);
-    await tester.drag(find.byType(CartItemCard), const Offset(-400, 0));
+    final semantics = tester.widget<Semantics>(
+      find
+          .descendant(
+            of: find.byType(SwipeRevealDelete),
+            matching: find.byType(Semantics),
+          )
+          .first,
+    );
+    final actions = semantics.properties.customSemanticsActions!;
+    expect(actions.keys.single.label, 'Remove Duplo high chair');
+    actions.values.single(); // what VoiceOver's "Remove" action runs
     await tester.pumpAndSettle();
     expect(cart.state, isEmpty);
     expect(find.text('Your cart is empty'), findsOneWidget);
+  });
+
+  testWidgets('Summary sheet matches Figma and follows the cart', (
+    tester,
+  ) async {
+    final (_, cart) = await _pumpApp(tester);
+    Rect r(Finder f) => tester.getRect(f);
+
+    expect(r(find.text('Sub Total')).top, closeTo(703, 1.5));
+    expect(r(find.text('Shipping')).top, closeTo(738, 1.5));
+    expect(r(find.text('Order total')).top, closeTo(789, 1.5));
+    final button = r(find.widgetWithText(FilledButton, 'Continue'));
+    expect(button.top, closeTo(824, 0.5));
+    expect(button.size, const Size(380, 56));
+    expect(find.text('FREE'), findsOneWidget);
+
+    // 172 + 120 + 115 + 160 + 175 + 185 = 927.
+    expect(find.text(r'$927.00'), findsNWidgets(2)); // sub + order total
+    cart.setQuantity(_seed[0].id, 2);
+    await tester.pumpAndSettle(); // cubit changes are delivered async
+    expect(find.text(r'$1099.00'), findsNWidgets(2));
+  });
+
+  testWidgets('Continue opens Payment', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PaymentMethodScreen), findsOneWidget);
   });
 
   testWidgets('Tapping an item opens its details', (tester) async {
@@ -206,6 +301,24 @@ void main() {
     await expectLater(
       find.byType(CartScreen),
       matchesGoldenFile('goldens/cart.png'),
+    );
+  });
+
+  testWidgets('Cart swiped state matches golden (Figma 1:8118)', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.drag(find.byType(CartItemCard).at(3), const Offset(80, 0));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await tester.pump();
+    await expectLater(
+      find.byType(CartScreen),
+      matchesGoldenFile('goldens/cart_swiped.png'),
     );
   });
 }

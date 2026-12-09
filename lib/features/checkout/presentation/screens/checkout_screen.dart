@@ -11,6 +11,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/summary_row.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../home/presentation/models/home_models.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
@@ -285,14 +286,14 @@ class _CheckoutFooter extends StatelessWidget {
         SizedBox(height: 15.h), // dashed 687 → item 703
         TopAlignedBox(
           minHeight: 35.h, // item 703 → delivery 738
-          child: _SummaryRow(
+          child: SummaryRow(
             label: 'Item (${order.quantity}x):',
             value: formatUsd(order.subtotal),
           ),
         ),
         TopAlignedBox(
           minHeight: 35.h, // delivery 738 → dashed 773
-          child: _SummaryRow(
+          child: SummaryRow(
             label: 'Delivery:',
             value: formatUsd(order.deliveryFee),
           ),
@@ -301,7 +302,7 @@ class _CheckoutFooter extends StatelessWidget {
         SizedBox(height: 15.h), // dashed 773 → total 789
         TopAlignedBox(
           minHeight: 35.h, // total 789 → button 824
-          child: _SummaryRow(
+          child: SummaryRow(
             label: 'Order total',
             value: formatUsd(order.total),
             labelStyle: AppTextStyles.summaryStrong,
@@ -350,31 +351,6 @@ class _SelectField extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Label (Regular 16, 40%) left, value (Medium 16) right-aligned at 404.
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
-    required this.label,
-    required this.value,
-    this.labelStyle,
-  });
-
-  final String label;
-  final String value;
-  final TextStyle? labelStyle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(label, style: labelStyle ?? AppTextStyles.summaryLabel),
-        ),
-        Text(value, style: AppTextStyles.summaryStrong),
-      ],
     );
   }
 }
