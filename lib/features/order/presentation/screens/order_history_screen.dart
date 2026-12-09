@@ -94,8 +94,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       case AppTab.profile:
         context.push(AppRoutes.profile);
       case AppTab.favorites:
-        // TODO: open the wishlist once it is designed.
-        break;
+        context.push(AppRoutes.favorites);
     }
   }
 

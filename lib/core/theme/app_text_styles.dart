@@ -549,4 +549,13 @@ abstract final class AppTextStyles {
     height: 1.2,
     color: AppColors.primary,
   );
+
+  /// Product grid price (Favorites / AI results): Medium 16/1.3.
+  static TextStyle get gridPrice => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 1.3,
+    color: AppColors.primary,
+  );
 }

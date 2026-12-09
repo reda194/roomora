@@ -150,4 +150,15 @@ abstract final class AppAssets {
   static const String trackDot = '$_svgs/track_dot.svg';
   static const String trackLineDone = '$_svgs/track_line_done.svg';
   static const String trackLineTodo = '$_svgs/track_line_todo.svg';
+
+  // Product grid tiles (Favorites 1:9406, AI results 1:11394)
+  static const String likeButton = '$_svgs/like_button.svg';
+  static const String gridDuploHighChair = '$_images/grid_duplo_high_chair.png';
+  static const String gridB2LoungeChair = '$_images/grid_b2_lounge_chair.png';
+  static const String gridOxEyesChair = '$_images/grid_ox_eyes_chair.png';
+  static const String gridOxDuploHigh = '$_images/grid_ox_duplo_high.png';
+  static const String gridD4LoungeArmWood =
+      '$_images/grid_d4_lounge_arm_wood.png';
+  static const String gridSolaceChairClassic =
+      '$_images/grid_solace_chair_classic.png';
 }

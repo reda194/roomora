@@ -28,6 +28,7 @@ import '../../features/order/presentation/screens/courier_chat_screen.dart';
 import '../../features/order/presentation/screens/order_details_screen.dart';
 import '../../features/order/presentation/screens/track_order_screen.dart';
 import '../../features/address/presentation/screens/add_address_screen.dart';
+import '../../features/favorites/presentation/screens/favorites_screen.dart';
 import 'app_routes.dart';
 
 final GoRouter appRouter = GoRouter(
@@ -140,6 +141,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.orderHistory,
       builder: (context, state) => const OrderHistoryScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.favorites,
+      builder: (context, state) => const FavoritesScreen(),
     ),
     GoRoute(
       path: AppRoutes.addAddress,

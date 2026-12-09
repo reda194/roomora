@@ -225,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       case AppTab.profile:
                         _openProfile();
                       case AppTab.favorites:
-                        _todo();
+                        context.push(AppRoutes.favorites);
                     }
                   },
                   onScanPressed: _todo,

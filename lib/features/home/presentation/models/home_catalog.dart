@@ -64,6 +64,7 @@ abstract final class HomeCatalog {
   static const List<Product> newCollections = [
     Product(
       id: 'duplo-high-chair',
+      gridImage: AppAssets.gridDuploHighChair,
       name: 'Duplo high chair',
       price: 172,
       image: AppAssets.collectionDuploHighChair,
@@ -74,6 +75,7 @@ abstract final class HomeCatalog {
     ),
     Product(
       id: 'b2-lounge-chair-collection',
+      gridImage: AppAssets.gridB2LoungeChair,
       name: 'B2 lounge chair',
       price: 120,
       image: AppAssets.collectionB2LoungeChair,
@@ -89,6 +91,7 @@ abstract final class HomeCatalog {
     newCollections[1], // B2 lounge chair, $120
     const Product(
       id: 'd4-lounge-arm-wood',
+      gridImage: AppAssets.gridD4LoungeArmWood,
       name: 'D4 lounge arm wood',
       price: 115,
       image: AppAssets.productD4LoungeArmWood,
@@ -96,6 +99,7 @@ abstract final class HomeCatalog {
     ),
     const Product(
       id: 'ox-eyes-chair',
+      gridImage: AppAssets.gridOxEyesChair,
       name: 'Ox eyes chair',
       price: 160,
       image: AppAssets.productOxEyesChair,
@@ -103,6 +107,7 @@ abstract final class HomeCatalog {
     ),
     const Product(
       id: 'ox-duplo-high',
+      gridImage: AppAssets.gridOxDuploHigh,
       name: 'Ox duplo high',
       price: 175,
       image: AppAssets.productOxDuploHigh,
@@ -111,10 +116,21 @@ abstract final class HomeCatalog {
     // A different photo/price from the Home carousel's "Solace Chair".
     const Product(
       id: 'solace-chair-classic',
+      gridImage: AppAssets.gridSolaceChairClassic,
       name: 'Solace Chair',
       price: 185,
       image: AppAssets.productSolaceChairClassic,
       imageFrame: Rect.fromLTWH(-0.0261, -0.1061, 1.0609, 1.2323),
     ),
+  ];
+
+  /// Favorites shown in Figma (1:9406), top-left to bottom-right.
+  static final List<Product> favoritesSeed = [
+    cartSeed[0], // Duplo high chair
+    cartSeed[1], // B2 lounge chair
+    cartSeed[3], // Ox eyes chair
+    cartSeed[4], // Ox duplo high
+    cartSeed[2], // D4 lounge arm wood
+    cartSeed[5], // Solace Chair
   ];
 }

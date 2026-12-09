@@ -12,6 +12,7 @@ class Product {
     required this.image,
     this.imageFrame,
     this.detailImageFrame,
+    this.gridImage,
     this.description,
     this.rating = 4.8,
     this.reviewCount = 251,
@@ -34,6 +35,10 @@ class Product {
 
   /// Same, for the 380x324 Details image card. `null` = contain, centered.
   final Rect? detailImageFrame;
+
+  /// Figma's ready-made 2-column grid tile (photo on the squircle tile),
+  /// used by Favorites and AI results. `null` = composed from [image].
+  final String? gridImage;
 
   /// Long description; falls back to the Figma copy with this name.
   final String? description;

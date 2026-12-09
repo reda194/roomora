@@ -61,7 +61,7 @@ class ProfileScreen extends StatelessWidget {
         iconSize: 20.0079,
         label: 'Wishlist',
         iconOffset: const Offset(10, 10),
-        onTap: todo,
+        onTap: () => context.push(AppRoutes.favorites),
       ),
       _MenuItem(
         icon: AppAssets.menuLock,
@@ -172,7 +172,7 @@ class ProfileScreen extends StatelessWidget {
                       case AppTab.bag:
                         context.push(AppRoutes.orderHistory);
                       case AppTab.favorites:
-                        todo();
+                        context.push(AppRoutes.favorites);
                       case AppTab.profile:
                         break; // already here
                     }
