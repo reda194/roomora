@@ -23,15 +23,15 @@ import 'package:roomora/features/profile/presentation/screens/profile_screen.dar
 
 import 'helpers/fonts.dart';
 
-final _duplo = CheckoutOrder(product: HomeCatalog.newCollections.first);
-final _oxEyes = CheckoutOrder(product: HomeCatalog.cartSeed[3], quantity: 2);
-final _oxDuplo = CheckoutOrder(product: HomeCatalog.cartSeed[4]);
+final _duplo = CheckoutOrder.single(HomeCatalog.newCollections.first);
+final _oxEyes = CheckoutOrder.single(HomeCatalog.cartSeed[3], quantity: 2);
+final _oxDuplo = CheckoutOrder.single(HomeCatalog.cartSeed[4]);
 
 /// Figma 1:10267: three completed orders, newest (Duplo) first.
 OrdersCubit _completedThree() {
   final orders = OrdersCubit()
     ..place(_oxDuplo)
-    ..place(CheckoutOrder(product: _oxEyes.product))
+    ..place(CheckoutOrder.single(_oxEyes.leadProduct))
     ..place(_duplo);
   for (final o in orders.state) {
     orders.markCompleted(o.id);

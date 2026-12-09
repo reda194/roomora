@@ -33,7 +33,8 @@ Future<GoRouter> _openSheet(WidgetTester tester) async {
     routes: [
       GoRoute(
         path: AppRoutes.checkout,
-        builder: (_, s) => CheckoutScreen(product: s.extra! as Product),
+        builder: (_, s) =>
+            CheckoutScreen(order: CheckoutOrder.single(s.extra! as Product)),
       ),
       GoRoute(
         path: AppRoutes.payment,
@@ -147,8 +148,8 @@ void main() {
     expect(find.byType(OrderSuccessScreen), findsOneWidget);
     expect(router.canPop(), isFalse);
     // The placed order is recorded for Order history.
-    expect(_orders.state.single.order.product.id, 'duplo-high-chair');
-    expect(_orders.state.single.status, OrderStatus.inProgress);
+    expect(_orders.state.single.order.leadProduct.id, 'duplo-high-chair');
+    expect(_orders.withStatus(OrderStatus.inProgress), hasLength(1));
   });
 
   testWidgets('Dragging the sheet down dismisses it', (tester) async {

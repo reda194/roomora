@@ -48,7 +48,7 @@ Finder _svg(String asset) => find.byWidgetPredicate(
 /// Home ← Payment → (go) Order success, as in the real flow.
 Future<GoRouter> _pumpFlow(WidgetTester tester) async {
   _setFigmaView(tester);
-  final order = CheckoutOrder(product: HomeCatalog.newCollections.first);
+  final order = CheckoutOrder.single(HomeCatalog.newCollections.first);
   final router = GoRouter(
     initialLocation: AppRoutes.home,
     routes: [
@@ -140,7 +140,7 @@ void main() {
       tester
           .widget<OrderSuccessScreen>(find.byType(OrderSuccessScreen))
           .order
-          ?.product
+          ?.leadProduct
           .id,
       'duplo-high-chair',
     );

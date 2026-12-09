@@ -74,11 +74,19 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.checkout,
-      // `extra` = the Product being checked out; without one, go Home.
+      // `extra` = a Product ("Buy now") or a CheckoutOrder (the cart);
+      // without one, go Home.
       redirect: (context, state) =>
-          state.extra is Product ? null : AppRoutes.home,
-      builder: (context, state) =>
-          CheckoutScreen(product: state.extra! as Product),
+          state.extra is Product || state.extra is CheckoutOrder
+          ? null
+          : AppRoutes.home,
+      builder: (context, state) => CheckoutScreen(
+        order: switch (state.extra) {
+          final CheckoutOrder order => order,
+          final Product product => CheckoutOrder.single(product),
+          _ => throw StateError('unreachable: redirected above'),
+        },
+      ),
     ),
     GoRoute(
       path: AppRoutes.cart,

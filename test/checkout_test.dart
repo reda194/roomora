@@ -34,7 +34,7 @@ Future<void> _pump(WidgetTester tester) async {
       builder: (_, __) => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: CheckoutScreen(product: _duplo),
+        home: CheckoutScreen(order: CheckoutOrder.single(_duplo)),
       ),
     ),
   );
@@ -46,17 +46,38 @@ void main() {
 
   group('CheckoutOrder', () {
     test('derives subtotal and total from price x quantity + delivery', () {
-      final order = CheckoutOrder(product: _duplo, quantity: 3);
-      expect(order.subtotal, 516);
-      expect(order.total, 521);
+      final order = CheckoutOrder.single(_duplo, quantity: 2);
+      expect(order.subtotal, 344);
+      expect(order.deliveryFee, 5);
+      expect(order.total, 349);
     });
 
-    test('quantity is clamped to 1…99', () {
-      final order = CheckoutOrder(product: _duplo);
-      expect(order.canDecrease, isFalse);
-      expect(order.withQuantity(0).quantity, 1);
-      expect(order.withQuantity(500).quantity, CheckoutOrder.maxQuantity);
-      expect(order.withQuantity(99).canIncrease, isFalse);
+    test('delivery is free from \$500 (Cart "FREE" vs Checkout "\$5")', () {
+      expect(CheckoutOrder.single(_duplo, quantity: 2).deliveryFee, 5);
+      expect(CheckoutOrder.single(_duplo, quantity: 3).deliveryFee, 0);
+      expect(CheckoutOrder.single(_duplo, quantity: 3).total, 516);
+    });
+
+    test('line quantity is clamped to 1…99', () {
+      final line = OrderLine(product: _duplo);
+      expect(line.canDecrease, isFalse);
+      expect(line.withQuantity(0).quantity, 1);
+      expect(line.withQuantity(500).quantity, OrderLine.maxQuantity);
+      expect(line.withQuantity(99).canIncrease, isFalse);
+    });
+
+    test('multi-line totals and per-line quantity updates', () {
+      final order = CheckoutOrder(
+        lines: [
+          OrderLine(product: _duplo),
+          OrderLine(product: HomeCatalog.cartSeed[3], quantity: 2),
+        ],
+      );
+      expect(order.itemCount, 3);
+      expect(order.subtotal, 172 + 320);
+      final more = order.withLineQuantity(_duplo.id, 2);
+      expect(more.subtotal, 344 + 320);
+      expect(more.deliveryFee, 0);
     });
   });
 
@@ -136,7 +157,8 @@ void main() {
         ),
         GoRoute(
           path: AppRoutes.checkout,
-          builder: (_, s) => CheckoutScreen(product: s.extra! as Product),
+          builder: (_, s) =>
+              CheckoutScreen(order: CheckoutOrder.single(s.extra! as Product)),
         ),
       ],
     );
@@ -194,7 +216,7 @@ void main() {
         designSize: RoomoraApp.designSize,
         builder: (_, __) => MaterialApp(
           theme: AppTheme.light,
-          home: CheckoutScreen(product: _duplo),
+          home: CheckoutScreen(order: CheckoutOrder.single(_duplo)),
         ),
       ),
     );

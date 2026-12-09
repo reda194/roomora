@@ -159,7 +159,8 @@ void main() {
       routes: [
         GoRoute(
           path: AppRoutes.checkout,
-          builder: (_, s) => CheckoutScreen(product: s.extra! as Product),
+          builder: (_, s) =>
+              CheckoutScreen(order: CheckoutOrder.single(s.extra! as Product)),
         ),
         GoRoute(
           path: AppRoutes.payment,
@@ -188,7 +189,7 @@ void main() {
     final screen = tester.widget<PaymentMethodScreen>(
       find.byType(PaymentMethodScreen),
     );
-    expect(screen.order?.quantity, 2); // order is passed along
+    expect(screen.order?.itemCount, 2); // order is passed along
 
     // Checkout's own button opens the same sheet.
     await tester.tap(find.byType(AppBackButton));

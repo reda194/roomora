@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/summary_row.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
+import '../../../checkout/presentation/models/checkout_order.dart';
 import '../cubit/cart_cubit.dart';
 import '../widgets/cart_item_card.dart';
 import '../widgets/swipe_reveal_delete.dart';
@@ -85,7 +86,21 @@ class CartScreen extends StatelessWidget {
                     bottom: 0,
                     child: _SummarySheet(
                       subtotal: cart.subtotal,
-                      onContinue: () => context.push(AppRoutes.payment),
+                      // Checkout picks address, payment and voucher for
+                      // the whole cart.
+                      onContinue: () => context.push(
+                        AppRoutes.checkout,
+                        extra: CheckoutOrder(
+                          lines: [
+                            for (final i in items)
+                              OrderLine(
+                                product: i.product,
+                                quantity: i.quantity,
+                              ),
+                          ],
+                          fromCart: true,
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -152,6 +167,7 @@ class _SummarySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final delivery = DeliveryPolicy.feeFor(subtotal);
     return Container(
       padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, bottomInset + 12.h),
       decoration: BoxDecoration(
@@ -168,7 +184,10 @@ class _SummarySheet extends StatelessWidget {
           ),
           TopAlignedBox(
             minHeight: 35.h, // Shipping 738 → dashed 773
-            child: const SummaryRow(label: 'Shipping', value: 'FREE'),
+            child: SummaryRow(
+              label: 'Shipping',
+              value: delivery == 0 ? 'FREE' : formatUsd(delivery),
+            ),
           ),
           SvgPicture.asset(
             AppAssets.dividerDashed,
@@ -181,7 +200,7 @@ class _SummarySheet extends StatelessWidget {
             minHeight: 35.h, // total 789 → button 824
             child: SummaryRow(
               label: 'Order total',
-              value: formatUsd(subtotal), // free shipping
+              value: formatUsd(subtotal + delivery),
               labelStyle: AppTextStyles.summaryStrong,
             ),
           ),

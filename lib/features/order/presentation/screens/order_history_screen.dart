@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/currency.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -48,7 +49,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (_tracking) {
       setState(() => _selectedId = _selectedId == order.id ? null : order.id);
     } else {
-      context.push(AppRoutes.productDetails, extra: order.order.product);
+      context.push(AppRoutes.productDetails, extra: order.order.leadProduct);
     }
   }
 
@@ -134,19 +135,35 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                           ),
                           for (var i = 0; i < orders.length; i++) ...[
                             if (i > 0) SizedBox(height: 16.h),
-                            CartItemCard(
-                              product: orders[i].order.product,
-                              quantity: orders[i].order.quantity,
-                              onDecrease: null,
-                              onIncrease: null,
-                              readOnly: true,
-                              // Figma has no "selected" style; outline only
-                              // when several orders make the choice unclear.
-                              selected:
-                                  orders.length > 1 &&
-                                  orders[i].id == selected?.id,
-                              onTap: () => _onOrderTap(orders[i]),
-                            ),
+                            // Not in Figma (single-item orders only): a
+                            // cart order lists every item under a caption.
+                            if (orders[i].order.lines.length > 1)
+                              Padding(
+                                padding: EdgeInsets.only(bottom: 8.h),
+                                child: Text(
+                                  '${orders[i].order.itemCount} items · '
+                                  '${formatUsd(orders[i].order.total)}',
+                                  style: AppTextStyles.caption,
+                                ),
+                              ),
+                            for (final (j, line)
+                                in orders[i].order.lines.indexed) ...[
+                              if (j > 0) SizedBox(height: 8.h),
+                              CartItemCard(
+                                product: line.product,
+                                quantity: line.quantity,
+                                onDecrease: null,
+                                onIncrease: null,
+                                readOnly: true,
+                                // Figma has no "selected" style; outline
+                                // only when several orders make the
+                                // choice unclear.
+                                selected:
+                                    orders.length > 1 &&
+                                    orders[i].id == selected?.id,
+                                onTap: () => _onOrderTap(orders[i]),
+                              ),
+                            ],
                           ],
                           if (_tracking) ...[
                             SizedBox(height: 16.h), // card end → 379

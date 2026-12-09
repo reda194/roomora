@@ -14,9 +14,9 @@ import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/summary_row.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
-import '../../../home/presentation/models/home_models.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
-import '../../../order/presentation/cubit/orders_cubit.dart';
+import '../../../cart/presentation/cubit/cart_cubit.dart';
+import '../../../order/presentation/order_placement.dart';
 import '../../../payment/presentation/widgets/payment_method_sheet.dart';
 import '../models/checkout_order.dart';
 
@@ -26,22 +26,28 @@ import '../models/checkout_order.dart';
 /// 24, from y 284) holds address, payment, voucher and the order summary,
 /// with the Checkout button pinned 12 above the home indicator.
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({super.key, required this.product});
+  const CheckoutScreen({super.key, required this.order});
 
-  final Product product;
+  /// One product ("Buy now") or the whole cart ([CheckoutOrder.fromCart]).
+  final CheckoutOrder order;
 
-  /// Figma sample address (placeholder until addresses exist).
-  static const String sampleAddress =
-      '5285 Farmland Avenue, New York City TX 88212';
+  /// Figma sample address (the default address).
+  static String get sampleAddress => CheckoutOrder.defaultAddress.full;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  late CheckoutOrder _order = CheckoutOrder(product: widget.product);
+  late CheckoutOrder _order = widget.order;
 
-  void _setQuantity(int q) => setState(() => _order = _order.withQuantity(q));
+  void _setQuantity(String productId, int q) {
+    setState(() => _order = _order.withLineQuantity(productId, q));
+    // Keep the cart in step when checking out the cart.
+    if (_order.fromCart) {
+      context.read<CartCubit>().setQuantity(productId, q);
+    }
+  }
 
   void _back() {
     if (context.canPop()) {
@@ -62,8 +68,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (!mounted || result == null) return;
     switch (result) {
       case PayWithSaved():
-        // TODO: charge result.method via the payments API before confirming.
-        context.read<OrdersCubit>().place(_order);
+        final m = result.method;
+        placeOrder(context, _order, paidWith: '${m.title} ${m.detail}');
         // `go` replaces the checkout flow so back can't re-submit the order.
         context.go(AppRoutes.orderSuccess, extra: _order);
       case AddNewPaymentMethod():
@@ -91,17 +97,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   children: [
                     _header(),
                     SizedBox(height: 24.h), // header end 111 → card 135
-                    CartItemCard(
-                      product: _order.product,
-                      quantity: _order.quantity,
-                      onDecrease: _order.canDecrease
-                          ? () => _setQuantity(_order.quantity - 1)
-                          : null,
-                      onIncrease: _order.canIncrease
-                          ? () => _setQuantity(_order.quantity + 1)
-                          : null,
-                    ),
                   ],
+                ),
+              ),
+              // Figma shows one item; a cart order lists every line, capped
+              // at ~2 cards tall (the rest scroll) so the sheet stays usable.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: CartItemCard.height * 2 + 16.h,
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.symmetric(horizontal: 24.w),
+                  itemCount: _order.lines.length,
+                  separatorBuilder: (_, __) => SizedBox(height: 16.h),
+                  itemBuilder: (context, i) {
+                    final line = _order.lines[i];
+                    final id = line.product.id;
+                    return CartItemCard(
+                      product: line.product,
+                      quantity: line.quantity,
+                      onDecrease: line.canDecrease
+                          ? () => _setQuantity(id, line.quantity - 1)
+                          : null,
+                      onIncrease: line.canIncrease
+                          ? () => _setQuantity(id, line.quantity + 1)
+                          : null,
+                    );
+                  },
                 ),
               ),
               SizedBox(height: 34.h), // card end 250 → sheet 284
@@ -245,10 +268,7 @@ class _SheetContent extends StatelessWidget {
               SizedBox(width: 4.w),
               SizedBox(
                 width: 264.w,
-                child: Text(
-                  CheckoutScreen.sampleAddress,
-                  style: AppTextStyles.bodySmall,
-                ),
+                child: Text(order.address.full, style: AppTextStyles.bodySmall),
               ),
             ],
           ),
@@ -303,7 +323,9 @@ class _CheckoutFooter extends StatelessWidget {
         TopAlignedBox(
           minHeight: 35.h, // item 703 → delivery 738
           child: SummaryRow(
-            label: 'Item (${order.quantity}x):',
+            label: order.lines.length == 1
+                ? 'Item (${order.itemCount}x):'
+                : 'Items (${order.itemCount}x):',
             value: formatUsd(order.subtotal),
           ),
         ),

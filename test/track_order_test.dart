@@ -74,7 +74,7 @@ Future<GoRouter> _pumpApp(
 }
 
 OrdersCubit _oneOrder() =>
-    OrdersCubit()..place(CheckoutOrder(product: HomeCatalog.cartSeed[4]));
+    OrdersCubit()..place(CheckoutOrder.single(HomeCatalog.cartSeed[4]));
 
 void main() {
   setUpAll(loadPoppins);

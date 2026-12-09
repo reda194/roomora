@@ -18,13 +18,18 @@ import 'package:roomora/features/home/presentation/screens/home_screen.dart';
 import 'package:roomora/features/order/presentation/cubit/orders_cubit.dart';
 import 'package:roomora/features/order/presentation/screens/order_history_screen.dart';
 import 'package:roomora/features/cart/presentation/widgets/swipe_reveal_delete.dart';
+import 'package:roomora/features/checkout/presentation/models/checkout_order.dart';
+import 'package:roomora/features/checkout/presentation/screens/checkout_screen.dart';
+import 'package:roomora/features/order/presentation/screens/order_success_screen.dart';
 import 'package:roomora/features/payment/presentation/screens/payment_method_screen.dart';
+import 'package:roomora/features/payment/presentation/widgets/payment_method_sheet.dart';
 import 'package:roomora/features/product/presentation/screens/product_details_screen.dart';
 import 'package:roomora/features/search/presentation/cubit/search_history_cubit.dart';
 
 import 'helpers/fonts.dart';
 
 final _seed = HomeCatalog.cartSeed;
+late OrdersCubit _orders;
 
 void _setFigmaView(WidgetTester tester) {
   tester.view.physicalSize = const Size(428, 926);
@@ -42,6 +47,9 @@ Future<(GoRouter, CartCubit)> _pumpApp(
   _setFigmaView(tester);
   final cart = CartCubit.withProducts(cartProducts ?? _seed);
   addTearDown(cart.close);
+  final orders = OrdersCubit();
+  addTearDown(orders.close);
+  _orders = orders;
   final router = GoRouter(
     initialLocation: initial,
     routes: [
@@ -52,8 +60,17 @@ Future<(GoRouter, CartCubit)> _pumpApp(
         builder: (_, __) => const OrderHistoryScreen(),
       ),
       GoRoute(
+        path: AppRoutes.checkout,
+        builder: (_, s) => CheckoutScreen(order: s.extra! as CheckoutOrder),
+      ),
+      GoRoute(
         path: AppRoutes.payment,
-        builder: (_, __) => const PaymentMethodScreen(),
+        builder: (_, s) =>
+            PaymentMethodScreen(order: s.extra as CheckoutOrder?),
+      ),
+      GoRoute(
+        path: AppRoutes.orderSuccess,
+        builder: (_, s) => OrderSuccessScreen(order: s.extra as CheckoutOrder?),
       ),
       GoRoute(
         path: AppRoutes.productDetails,
@@ -67,7 +84,7 @@ Future<(GoRouter, CartCubit)> _pumpApp(
       providers: [
         BlocProvider.value(value: cart),
         BlocProvider(create: (_) => SearchHistoryCubit()),
-        BlocProvider(create: (_) => OrdersCubit()),
+        BlocProvider.value(value: orders),
       ],
       child: ScreenUtilInit(
         designSize: RoomoraApp.designSize,
@@ -239,11 +256,49 @@ void main() {
     expect(find.text(r'$1099.00'), findsNWidgets(2));
   });
 
-  testWidgets('Continue opens Payment', (tester) async {
-    await _pumpApp(tester);
+  testWidgets('Continue checks out the whole cart; paying empties it', (
+    tester,
+  ) async {
+    final (_, cart) = await _pumpApp(tester);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.byType(PaymentMethodScreen), findsOneWidget);
+    final checkout = tester.widget<CheckoutScreen>(find.byType(CheckoutScreen));
+    expect(checkout.order.fromCart, isTrue);
+    expect(checkout.order.lines.map((l) => l.product.id), [
+      for (final p in _seed) p.id,
+    ]);
+    // \$927 ≥ \$500: free delivery, as the Cart said.
+    expect(checkout.order.deliveryFee, 0);
+    expect(find.text('Items (6x):'), findsOneWidget);
+
+    // A quantity change at Checkout is mirrored in the cart.
+    await tester.tap(find.bySemanticsLabel('Increase quantity').first);
+    await tester.pump();
+    expect(cart.itemFor(_seed[0].id)?.quantity, 2);
+
+    // Pay with the saved card → order recorded, cart emptied.
+    await tester.tap(find.bySemanticsLabel('Select Payment method'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PaymentMethodSheet),
+        matching: find.text('Checkout'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(OrderSuccessScreen), findsOneWidget);
+    expect(_orders.state.single.order.itemCount, 7);
+    expect(_orders.state.single.paidWith, startsWith('Mastercard'));
+    expect(cart.state, isEmpty);
+  });
+
+  testWidgets('Under \$500 the cart shows the \$5 delivery fee', (
+    tester,
+  ) async {
+    await _pumpApp(tester, cartProducts: [_seed[0]]);
+    expect(find.text('FREE'), findsNothing);
+    expect(find.text(r'$5.00'), findsOneWidget);
+    expect(find.text(r'$177.00'), findsOneWidget); // 172 + 5
   });
 
   testWidgets('Tapping an item opens its details', (tester) async {
