@@ -24,6 +24,19 @@ import 'helpers/fonts.dart';
 
 final _duplo = CheckoutOrder(product: HomeCatalog.newCollections.first);
 final _oxEyes = CheckoutOrder(product: HomeCatalog.cartSeed[3], quantity: 2);
+final _oxDuplo = CheckoutOrder(product: HomeCatalog.cartSeed[4]);
+
+/// Figma 1:10267: three completed orders, newest (Duplo) first.
+OrdersCubit _completedThree() {
+  final orders = OrdersCubit()
+    ..place(_oxDuplo)
+    ..place(CheckoutOrder(product: _oxEyes.product))
+    ..place(_duplo);
+  for (final o in orders.state) {
+    orders.markCompleted(o.id);
+  }
+  return orders;
+}
 
 Future<(GoRouter, OrdersCubit)> _pumpApp(
   WidgetTester tester, {
@@ -131,8 +144,14 @@ void main() {
 
     final cards = find.byType(CartItemCard);
     expect(cards, findsNWidgets(2));
-    expect(find.byType(QuantityStepper), findsNothing);
-    expect(find.text('Qty 2'), findsOneWidget);
+    // Figma shows the stepper pill, but a placed order can't be edited.
+    final steppers = tester.widgetList<QuantityStepper>(
+      find.byType(QuantityStepper),
+    );
+    expect(steppers.map((s) => s.readOnly), [true, true]);
+    expect(steppers.map((s) => s.value), [2, 1]);
+    expect(find.bySemanticsLabel('Increase quantity'), findsNothing);
+    expect(find.bySemanticsLabel('Decrease quantity'), findsNothing);
     expect(find.text('Oops there is no Product!'), findsNothing);
 
     // Completing one moves it to the other tab.
@@ -142,6 +161,60 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Order completed'));
     await tester.pumpAndSettle();
     expect(find.text('Duplo high chair'), findsOneWidget);
+  });
+
+  testWidgets('Completed list matches Figma geometry (1:10267)', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      initialStatus: OrderStatus.completed,
+      orders: _completedThree(),
+    );
+    Rect r(Finder f) => tester.getRect(f);
+
+    expect(r(find.text('List your order')).top, closeTo(204, 1.5));
+    final cards = find.byType(CartItemCard);
+    expect(cards, findsNWidgets(3));
+    expect(r(cards.at(0)), const Rect.fromLTWH(24, 248, 380, 115));
+    expect(r(cards.at(1)).top, 379);
+    expect(r(cards.at(2)).top, 510);
+    expect(
+      [
+        for (final name in [
+          'Duplo high chair',
+          'Ox eyes chair',
+          'Ox duplo high',
+        ])
+          r(find.text(name)).top,
+      ],
+      [closeTo(248 + 27, 1.5), closeTo(379 + 27, 1.5), closeTo(510 + 27, 1.5)],
+    );
+    expect(find.text(r'$172.00'), findsOneWidget);
+    expect(find.text(r'$160.00'), findsOneWidget);
+    expect(find.text(r'$175.00'), findsOneWidget);
+    // Stepper pill at x 287 / y 75 inside the first card.
+    final pill = r(find.byType(QuantityStepper).first);
+    expect(pill.left, closeTo(24 + 287, 1.5));
+    expect(pill.top, closeTo(248 + 75, 1.5));
+  });
+
+  testWidgets('Completed list matches golden', (tester) async {
+    await _pumpApp(
+      tester,
+      initialStatus: OrderStatus.completed,
+      orders: _completedThree(),
+    );
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await tester.pump();
+    await expectLater(
+      find.byType(OrderHistoryScreen),
+      matchesGoldenFile('goldens/order_history_list.png'),
+    );
   });
 
   testWidgets('Profile "Your order" and "View Order" open History', (

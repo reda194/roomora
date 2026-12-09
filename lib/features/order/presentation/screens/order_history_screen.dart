@@ -114,7 +114,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                               quantity: orders[i].order.quantity,
                               onDecrease: null,
                               onIncrease: null,
-                              showStepper: false,
+                              readOnly: true,
                               onTap: () => context.push(
                                 AppRoutes.productDetails,
                                 extra: orders[i].order.product,

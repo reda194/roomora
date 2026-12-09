@@ -14,9 +14,15 @@ class QuantityStepper extends StatelessWidget {
     required this.value,
     required this.onDecrease,
     required this.onIncrease,
+    this.readOnly = false,
   });
 
   final int value;
+
+  /// Display-only (e.g. placed orders, Figma 1:10267): the pill looks the
+  /// same as the live stepper, but the buttons are inert and hidden from
+  /// accessibility, so only "Quantity n" is announced.
+  final bool readOnly;
 
   /// `null` disables the button (e.g. at the minimum).
   final VoidCallback? onDecrease;
@@ -39,6 +45,7 @@ class QuantityStepper extends StatelessWidget {
               icon: AppAssets.minus,
               label: 'Decrease quantity',
               onTap: onDecrease,
+              readOnly: readOnly,
             ),
             SizedBox(width: 12.w),
             ExcludeSemantics(
@@ -49,6 +56,7 @@ class QuantityStepper extends StatelessWidget {
               icon: AppAssets.plus,
               label: 'Increase quantity',
               onTap: onIncrease,
+              readOnly: readOnly,
             ),
           ],
         ),
@@ -62,15 +70,28 @@ class _StepButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    required this.readOnly,
   });
 
   final String icon;
   final String label;
   final VoidCallback? onTap;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    final face = SizedBox.square(
+      dimension: 24.w,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SvgPicture.asset(AppAssets.qtyButtonBg, width: 24.w, height: 24.w),
+          SvgPicture.asset(icon, width: 14.w, height: 14.w),
+        ],
+      ),
+    );
+    if (readOnly) return ExcludeSemantics(child: face);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -78,23 +99,7 @@ class _StepButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Opacity(
-          opacity: enabled ? 1 : 0.4,
-          child: SizedBox.square(
-            dimension: 24.w,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SvgPicture.asset(
-                  AppAssets.qtyButtonBg,
-                  width: 24.w,
-                  height: 24.w,
-                ),
-                SvgPicture.asset(icon, width: 14.w, height: 14.w),
-              ],
-            ),
-          ),
-        ),
+        child: Opacity(opacity: enabled ? 1 : 0.4, child: face),
       ),
     );
   }

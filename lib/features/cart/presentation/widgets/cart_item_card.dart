@@ -19,15 +19,15 @@ class CartItemCard extends StatelessWidget {
     required this.onDecrease,
     required this.onIncrease,
     this.onTap,
-    this.showStepper = true,
+    this.readOnly = false,
   });
 
   final Product product;
   final int quantity;
 
-  /// `false` for read-only cards (e.g. placed orders): the stepper is
-  /// replaced by a static "Qty n" label.
-  final bool showStepper;
+  /// Read-only cards (placed orders): the stepper pill is shown, as in
+  /// Figma, but cannot change the quantity.
+  final bool readOnly;
 
   /// `null` disables the button (e.g. at the minimum quantity).
   final VoidCallback? onDecrease;
@@ -83,15 +83,14 @@ class CartItemCard extends StatelessWidget {
             ),
             // Right-anchored so 2-digit quantities grow inward.
             Positioned(
-              right: showStepper ? 7.3.w : 16.w,
-              bottom: showStepper ? 8.w : 16.w,
-              child: showStepper
-                  ? QuantityStepper(
-                      value: quantity,
-                      onDecrease: onDecrease,
-                      onIncrease: onIncrease,
-                    )
-                  : Text('Qty $quantity', style: AppTextStyles.quantity),
+              right: 7.3.w,
+              bottom: 8.w,
+              child: QuantityStepper(
+                value: quantity,
+                onDecrease: onDecrease,
+                onIncrease: onIncrease,
+                readOnly: readOnly,
+              ),
             ),
           ],
         ),
