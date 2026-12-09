@@ -5,6 +5,7 @@ import '../../features/auth/presentation/screens/create_account_screen.dart';
 import '../../features/auth/presentation/screens/verification_screen.dart';
 import '../../features/checkout/presentation/models/checkout_order.dart';
 import '../../features/checkout/presentation/screens/checkout_screen.dart';
+import '../../features/order/presentation/screens/order_success_screen.dart';
 import '../../features/payment/presentation/screens/payment_method_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/search/presentation/screens/search_screen.dart';
@@ -68,6 +69,15 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.payment,
       // `extra` = the CheckoutOrder being paid for (optional).
       builder: (context, state) => PaymentMethodScreen(
+        order: state.extra is CheckoutOrder
+            ? state.extra! as CheckoutOrder
+            : null,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.orderSuccess,
+      // `extra` = the CheckoutOrder just placed (optional).
+      builder: (context, state) => OrderSuccessScreen(
         order: state.extra is CheckoutOrder
             ? state.extra! as CheckoutOrder
             : null,

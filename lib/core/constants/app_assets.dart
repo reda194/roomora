@@ -33,6 +33,10 @@ abstract final class AppAssets {
   static const String locationPin = '$_svgs/location_pin.svg';
   static const String dropdownArrow = '$_svgs/dropdown_arrow.svg';
 
+  // Order success
+  static const String confetti = '$_svgs/confetti.svg';
+  static const String successBadge = '$_svgs/success_badge.svg';
+
   // Search
   static const String search = '$_svgs/search.svg';
   static const String history = '$_svgs/history.svg';

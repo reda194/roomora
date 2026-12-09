@@ -72,8 +72,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   void _checkout() {
     if (!_card.isValid(now: widget.now)) return;
     FocusScope.of(context).unfocus();
-    // TODO: charge the card via the payments API, then show the
-    // "Order Successful" screen (Figma 1:9084).
+    // TODO: charge the card via the payments API before confirming.
+    // `go` replaces the checkout flow so back can't re-submit the order.
+    context.go(AppRoutes.orderSuccess, extra: widget.order);
   }
 
   @override
