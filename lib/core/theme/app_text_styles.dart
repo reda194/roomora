@@ -438,6 +438,33 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
+  /// Poppins Regular 16 / 20, tracking 0.08, black (group caption, e.g.
+  /// "Today").
+  static TextStyle get groupCaption =>
+      listCaption.copyWith(color: AppColors.primary);
+
+  /// Poppins Medium 14 / 1.4 (notification title).
+  static TextStyle get notificationTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 14.sp,
+    height: 1.4,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 12 / 1.55 (notification date).
+  static TextStyle get notificationDate => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 12.sp,
+    height: 1.55,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 12 / 1.55, secondary (notification message).
+  static TextStyle get notificationBody =>
+      notificationDate.copyWith(color: AppColors.textSecondary);
+
   /// Poppins Regular 16 / 1.8, secondary (FAQ answer).
   static TextStyle get faqAnswer => TextStyle(
     fontFamily: fontFamily,

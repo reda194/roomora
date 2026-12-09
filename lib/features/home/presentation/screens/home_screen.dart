@@ -130,7 +130,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         minHeight: 94.h, // header 60 → headline 154
                         child: HomeHeader(
                           onProfilePressed: _openProfile,
-                          onNotificationsPressed: _todo,
+                          onNotificationsPressed: () =>
+                              context.push(AppRoutes.notifications),
                           onBasketPressed: _openCart,
                         ),
                       ),
