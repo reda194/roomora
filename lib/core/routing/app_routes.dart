@@ -14,6 +14,7 @@ abstract final class AppRoutes {
   static const String passwordSecurity = '/profile/password-security';
   static const String language = '/profile/language';
   static const String helpSupport = '/profile/help';
+  static const String terms = '/profile/terms';
   static const String payment = '/payment';
   static const String orderSuccess = '/order-success';
 }

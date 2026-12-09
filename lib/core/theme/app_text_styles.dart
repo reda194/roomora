@@ -465,6 +465,16 @@ abstract final class AppTextStyles {
   static TextStyle get notificationBody =>
       notificationDate.copyWith(color: AppColors.textSecondary);
 
+  /// Poppins Regular 14 / 1.8 (legal body text). Figma colours it black
+  /// @40% at 50% layer opacity, i.e. black @20%.
+  static TextStyle get legalBody => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.8,
+    color: const Color(0x33000000),
+  );
+
   /// Poppins Regular 16 / 1.8, secondary (FAQ answer).
   static TextStyle get faqAnswer => TextStyle(
     fontFamily: fontFamily,

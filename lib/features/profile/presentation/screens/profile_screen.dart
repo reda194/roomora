@@ -84,7 +84,7 @@ class ProfileScreen extends StatelessWidget {
         iconSize: 22,
         label: 'Terms & Conditions',
         iconOffset: const Offset(9, 9),
-        onTap: todo,
+        onTap: () => context.push(AppRoutes.terms),
       ),
       _MenuItem(
         icon: AppAssets.menuInfo,
