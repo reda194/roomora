@@ -8,6 +8,7 @@ import 'package:roomora/core/routing/app_routes.dart';
 import 'package:roomora/core/theme/app_theme.dart';
 import 'package:roomora/core/widgets/app_back_button.dart';
 import 'package:roomora/core/widgets/app_bottom_nav_bar.dart';
+import 'package:roomora/core/widgets/primary_button.dart';
 import 'package:roomora/core/widgets/quantity_stepper.dart';
 import 'package:roomora/core/widgets/segmented_tabs.dart';
 import 'package:roomora/features/cart/presentation/cubit/cart_cubit.dart';
@@ -215,6 +216,102 @@ void main() {
       find.byType(OrderHistoryScreen),
       matchesGoldenFile('goldens/order_history_list.png'),
     );
+  });
+
+  group('Track your order (1:10390 → 1:10464)', () {
+    Future<void> pumpOne(WidgetTester tester) =>
+        _pumpApp(tester, orders: OrdersCubit()..place(_oxDuplo));
+
+    FilledButton trackNow(WidgetTester tester) => tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Track Now'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+
+    testWidgets('Geometry; Track Now disabled until an order is picked', (
+      tester,
+    ) async {
+      await pumpOne(tester);
+      Rect r(Finder f) => tester.getRect(f);
+
+      expect(
+        tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).selectedIndex,
+        0,
+      );
+      expect(
+        r(find.byType(CartItemCard)),
+        const Rect.fromLTWH(24, 248, 380, 115),
+      );
+      expect(
+        r(find.byType(PrimaryButton)),
+        const Rect.fromLTWH(24, 379, 380, 56),
+      );
+      expect(trackNow(tester).onPressed, isNull);
+
+      // Picking the order enables the button (1:10464); tapping again unpicks.
+      await tester.tap(find.text('Ox duplo high'));
+      await tester.pump();
+      expect(trackNow(tester).onPressed, isNotNull);
+      // A single order is unambiguous, so no outline (as in Figma).
+      expect(
+        tester.widget<CartItemCard>(find.byType(CartItemCard)).selected,
+        isFalse,
+      );
+      await tester.tap(find.text('Ox duplo high'));
+      await tester.pump();
+      expect(trackNow(tester).onPressed, isNull);
+    });
+
+    testWidgets('Several orders: the picked one is outlined; tabs reset it', (
+      tester,
+    ) async {
+      await _pumpApp(
+        tester,
+        orders: OrdersCubit()
+          ..place(_oxDuplo)
+          ..place(_duplo),
+      );
+      await tester.tap(find.text('Ox duplo high'));
+      await tester.pump();
+      final cards = tester
+          .widgetList<CartItemCard>(find.byType(CartItemCard))
+          .toList();
+      expect(cards.map((c) => c.selected), [false, true]);
+      expect(trackNow(tester).onPressed, isNotNull);
+
+      // "Order completed" has no Track Now; coming back clears the pick.
+      await tester.tap(find.bySemanticsLabel('Order completed'));
+      await tester.pumpAndSettle();
+      expect(find.text('Track Now'), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Track your order'));
+      await tester.pumpAndSettle();
+      expect(trackNow(tester).onPressed, isNull);
+    });
+
+    for (final picked in [false, true]) {
+      testWidgets('matches golden (${picked ? '1:10464' : '1:10390'})', (
+        tester,
+      ) async {
+        await pumpOne(tester);
+        if (picked) {
+          await tester.tap(find.text('Ox duplo high'));
+          await tester.pump();
+        }
+        await tester.runAsync(() async {
+          for (final e in find.byType(Image).evaluate()) {
+            await precacheImage((e.widget as Image).image, e);
+          }
+        });
+        await tester.pump();
+        await expectLater(
+          find.byType(OrderHistoryScreen),
+          matchesGoldenFile(
+            'goldens/order_track_${picked ? 'picked' : 'idle'}.png',
+          ),
+        );
+      });
+    }
   });
 
   testWidgets('Profile "Your order" and "View Order" open History', (

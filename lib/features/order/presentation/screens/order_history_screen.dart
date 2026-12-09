@@ -9,17 +9,21 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
+import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/segmented_tabs.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
 import '../cubit/orders_cubit.dart';
 
-/// Figma: Order history (1:10218 empty "Order completed"; list 1:10267).
+/// Figma: Order history (1:10218 empty "Order completed"; list 1:10267;
+/// "Track your order" 1:10390 → 1:10464).
 ///
 /// "History" header, a "Track your order | Order completed" tab pill at
 /// y 135, "List your order" (y 204), then either the tab's orders (read-only
-/// cart cards) or the empty state (title y 435, subtitle y 469). The
-/// floating bottom bar shows the Bag tab selected — in Figma, Bag = orders.
+/// cart cards) or the empty state (title y 435, subtitle y 469). On "Track
+/// your order", tapping a card picks it and enables "Track Now" (16 below
+/// the list; disabled black @10% until then). The floating bottom bar shows
+/// the Bag tab selected — in Figma, Bag = orders.
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({
     super.key,
@@ -34,6 +38,23 @@ class OrderHistoryScreen extends StatefulWidget {
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   late OrderStatus _status = widget.initialStatus;
+
+  /// The in-progress order picked for "Track Now".
+  String? _selectedId;
+
+  bool get _tracking => _status == OrderStatus.inProgress;
+
+  void _onOrderTap(PlacedOrder order) {
+    if (_tracking) {
+      setState(() => _selectedId = _selectedId == order.id ? null : order.id);
+    } else {
+      context.push(AppRoutes.productDetails, extra: order.order.product);
+    }
+  }
+
+  void _trackNow(PlacedOrder order) {
+    // TODO: open Track Order (Figma 1:10538) once it is built.
+  }
 
   void _back() {
     if (context.canPop()) {
@@ -77,6 +98,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   final orders = context.read<OrdersCubit>().withStatus(
                     _status,
                   );
+                  final selected = _tracking
+                      ? orders.where((o) => o.id == _selectedId).firstOrNull
+                      : null;
                   return SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
                       24.w,
@@ -93,8 +117,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                           // Figma: "Track you order" (copy slip).
                           labels: const ['Track your order', 'Order completed'],
                           selectedIndex: _status.index,
-                          onSelected: (i) =>
-                              setState(() => _status = OrderStatus.values[i]),
+                          onSelected: (i) => setState(() {
+                            _status = OrderStatus.values[i];
+                            _selectedId = null;
+                          }),
                         ),
                         SizedBox(height: 16.h), // tabs end 188 → title 204
                         if (orders.isEmpty)
@@ -115,10 +141,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                               onDecrease: null,
                               onIncrease: null,
                               readOnly: true,
-                              onTap: () => context.push(
-                                AppRoutes.productDetails,
-                                extra: orders[i].order.product,
-                              ),
+                              // Figma has no "selected" style; outline only
+                              // when several orders make the choice unclear.
+                              selected:
+                                  orders.length > 1 &&
+                                  orders[i].id == selected?.id,
+                              onTap: () => _onOrderTap(orders[i]),
+                            ),
+                          ],
+                          if (_tracking) ...[
+                            SizedBox(height: 16.h), // card end → 379
+                            PrimaryButton(
+                              label: 'Track Now',
+                              onPressed: selected == null
+                                  ? null
+                                  : () => _trackNow(selected),
                             ),
                           ],
                         ],

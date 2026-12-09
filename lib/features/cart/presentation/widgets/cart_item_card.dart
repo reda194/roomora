@@ -20,7 +20,12 @@ class CartItemCard extends StatelessWidget {
     required this.onIncrease,
     this.onTap,
     this.readOnly = false,
+    this.selected = false,
   });
+
+  /// Outlines the card (e.g. the order chosen for tracking). Drawn as a
+  /// foreground decoration so it doesn't shift the Figma layout.
+  final bool selected;
 
   final Product product;
   final int quantity;
@@ -46,6 +51,12 @@ class CartItemCard extends StatelessWidget {
           color: AppColors.card,
           borderRadius: BorderRadius.circular(25.r),
         ),
+        foregroundDecoration: selected
+            ? BoxDecoration(
+                border: Border.all(color: AppColors.primary, width: 1.5),
+                borderRadius: BorderRadius.circular(25.r),
+              )
+            : null,
         child: Stack(
           children: [
             Positioned(
