@@ -138,4 +138,16 @@ abstract final class AppAssets {
       '$_images/onboarding_explore_screen.png';
   static const String onboardingAssistantScreen =
       '$_images/onboarding_assistant_screen.png';
+
+  // Track Order (1:10538)
+  static const String trackingMap = '$_images/tracking_map.png';
+  static const String courierAvatar = '$_images/courier_avatar.jpg';
+  static const String trackChat = '$_svgs/track_chat.svg';
+  static const String trackPhone = '$_svgs/track_phone.svg';
+  static const String trackStore = '$_svgs/track_store.svg';
+  static const String trackBike = '$_svgs/track_bike.svg';
+  static const String trackPin = '$_svgs/track_pin.svg';
+  static const String trackDot = '$_svgs/track_dot.svg';
+  static const String trackLineDone = '$_svgs/track_line_done.svg';
+  static const String trackLineTodo = '$_svgs/track_line_todo.svg';
 }

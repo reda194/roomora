@@ -521,4 +521,32 @@ abstract final class AppTextStyles {
     height: 1.2,
     color: AppColors.onPrimary,
   );
+
+  /// Track Order: "Courier" under the courier's name (Medium 12/1.2).
+  static TextStyle get courierRole => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 12.sp,
+    height: 1.2,
+    letterSpacing: 0.06.sp,
+    color: AppColors.textSecondary,
+  );
+
+  /// Track Order: "Progress of your Order" (Regular 20/1.3).
+  static TextStyle get trackingTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 20.sp,
+    height: 1.3,
+    color: AppColors.primary,
+  );
+
+  /// Track Order: step title, e.g. "On the way" (Regular 16/1.2).
+  static TextStyle get stepTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.2,
+    color: AppColors.primary,
+  );
 }

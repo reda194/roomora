@@ -23,6 +23,8 @@ import '../../features/notifications/presentation/screens/notifications_screen.d
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/splash/presentation/cubit/splash_cubit.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
+import '../../features/order/presentation/cubit/orders_cubit.dart';
+import '../../features/order/presentation/screens/track_order_screen.dart';
 import 'app_routes.dart';
 
 final GoRouter appRouter = GoRouter(
@@ -127,6 +129,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.orderHistory,
       builder: (context, state) => const OrderHistoryScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.trackOrder,
+      // `extra` = the PlacedOrder to track; without one, show History.
+      redirect: (context, state) =>
+          state.extra is PlacedOrder ? null : AppRoutes.orderHistory,
+      builder: (context, state) =>
+          TrackOrderScreen(order: state.extra! as PlacedOrder),
     ),
   ],
 );

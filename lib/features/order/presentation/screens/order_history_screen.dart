@@ -52,9 +52,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     }
   }
 
-  void _trackNow(PlacedOrder order) {
-    // TODO: open Track Order (Figma 1:10538) once it is built.
-  }
+  void _trackNow(PlacedOrder order) =>
+      context.push(AppRoutes.trackOrder, extra: order);
 
   void _back() {
     if (context.canPop()) {

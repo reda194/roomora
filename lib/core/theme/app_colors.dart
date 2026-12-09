@@ -40,4 +40,7 @@ abstract final class AppColors {
 
   /// Input/outlined-button borders and disabled button fill — black at 10%.
   static const Color border = Color(0x1A000000);
+
+  /// Pending step circle on Track Order (#F3F3F3).
+  static const Color stepPending = Color(0xFFF3F3F3);
 }
