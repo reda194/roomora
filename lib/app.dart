@@ -9,6 +9,7 @@ import 'features/home/presentation/models/home_catalog.dart';
 import 'features/profile/presentation/cubit/security_settings_cubit.dart';
 import 'features/profile/presentation/cubit/user_profile_cubit.dart';
 import 'features/search/presentation/cubit/search_history_cubit.dart';
+import 'features/settings/presentation/cubit/language_cubit.dart';
 
 class RoomoraApp extends StatelessWidget {
   const RoomoraApp({super.key});
@@ -28,6 +29,7 @@ class RoomoraApp extends StatelessWidget {
           // Placeholder user (Figma) until accounts are backed by an API.
           BlocProvider(create: (_) => UserProfileCubit()),
           BlocProvider(create: (_) => SecuritySettingsCubit()),
+          BlocProvider(create: (_) => LanguageCubit()),
           // Placeholder: starts with the six Figma cart items.
           BlocProvider(
             create: (_) => CartCubit.withProducts(HomeCatalog.cartSeed),

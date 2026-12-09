@@ -10,6 +10,7 @@ import '../../features/order/presentation/screens/order_success_screen.dart';
 import '../../features/payment/presentation/screens/payment_method_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/search/presentation/screens/search_screen.dart';
+import '../../features/settings/presentation/screens/language_screen.dart';
 import '../../features/home/presentation/models/home_models.dart';
 import '../../features/product/presentation/screens/product_details_screen.dart';
 import '../../features/profile/presentation/screens/password_security_screen.dart';
@@ -84,6 +85,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.passwordSecurity,
       builder: (context, state) => const PasswordSecurityScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.language,
+      builder: (context, state) => const LanguageScreen(),
     ),
     GoRoute(
       path: AppRoutes.payment,

@@ -427,6 +427,17 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
+  /// Poppins Regular 16 / 20, tracking 0.08, secondary (list section
+  /// caption, e.g. "Suggested Languages").
+  static TextStyle get listCaption => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 20 / 16,
+    letterSpacing: 0.08.sp,
+    color: AppColors.textSecondary,
+  );
+
   /// Medium 16 / 25 (segmented tab label; Figma uses Urbanist).
   static TextStyle get tabLabel => TextStyle(
     fontFamily: fontFamily,

@@ -64,6 +64,7 @@ abstract final class AppAssets {
   static const String menuSignOut = '$_svgs/menu_sign_out.svg';
   static const String chevronRight = '$_svgs/chevron_right.svg';
   static const String dividerSubtle = '$_svgs/divider_subtle.svg';
+  static const String check = '$_svgs/check.svg';
 
   // Order success
   static const String confetti = '$_svgs/confetti.svg';

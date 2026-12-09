@@ -98,7 +98,9 @@ class ProfileScreen extends StatelessWidget {
         iconSize: 22.0079,
         label: 'Settings',
         iconOffset: const Offset(8.5, 9),
-        onTap: todo,
+        // No Settings screen in Figma yet; Language (1:9905) is the
+        // settings page that exists.
+        onTap: () => context.push(AppRoutes.language),
       ),
       _MenuItem(
         icon: AppAssets.menuSignOut,
