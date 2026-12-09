@@ -438,6 +438,15 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
+  /// Poppins Regular 16 / 1.8, secondary (FAQ answer).
+  static TextStyle get faqAnswer => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.8,
+    color: AppColors.textSecondary,
+  );
+
   /// Medium 16 / 25 (segmented tab label; Figma uses Urbanist).
   static TextStyle get tabLabel => TextStyle(
     fontFamily: fontFamily,

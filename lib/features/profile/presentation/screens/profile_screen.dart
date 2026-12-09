@@ -91,7 +91,7 @@ class ProfileScreen extends StatelessWidget {
         iconSize: 23,
         label: 'Help Center',
         iconOffset: const Offset(8, 9),
-        onTap: todo,
+        onTap: () => context.push(AppRoutes.helpSupport),
       ),
       _MenuItem(
         icon: AppAssets.menuSettings,

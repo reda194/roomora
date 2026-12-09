@@ -65,6 +65,8 @@ abstract final class AppAssets {
   static const String chevronRight = '$_svgs/chevron_right.svg';
   static const String dividerSubtle = '$_svgs/divider_subtle.svg';
   static const String check = '$_svgs/check.svg';
+  static const String chevronDownAlt = '$_svgs/chevron_down_alt.svg';
+  static const String chevronUpAlt = '$_svgs/chevron_up_alt.svg';
 
   // Order success
   static const String confetti = '$_svgs/confetti.svg';
