@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:roomora/app.dart';
+import 'package:roomora/core/routing/app_routes.dart';
+import 'package:roomora/core/theme/app_theme.dart';
+import 'package:roomora/core/widgets/app_back_button.dart';
+import 'package:roomora/features/cart/presentation/cubit/cart_cubit.dart';
+import 'package:roomora/features/cart/presentation/screens/cart_screen.dart';
+import 'package:roomora/features/cart/presentation/widgets/cart_item_card.dart';
+import 'package:roomora/features/home/presentation/models/home_catalog.dart';
+import 'package:roomora/features/home/presentation/models/home_models.dart';
+import 'package:roomora/features/home/presentation/screens/home_screen.dart';
+import 'package:roomora/features/product/presentation/screens/product_details_screen.dart';
+import 'package:roomora/features/search/presentation/cubit/search_history_cubit.dart';
+
+import 'helpers/fonts.dart';
+
+final _seed = HomeCatalog.cartSeed;
+
+void _setFigmaView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(428, 926);
+  tester.view.devicePixelRatio = 1;
+  tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+  addTearDown(tester.view.reset);
+}
+
+/// Home, Cart and Details behind a real router, with app-scoped cubits.
+Future<(GoRouter, CartCubit)> _pumpApp(
+  WidgetTester tester, {
+  String initial = AppRoutes.cart,
+  List<Product>? cartProducts,
+}) async {
+  _setFigmaView(tester);
+  final cart = CartCubit.withProducts(cartProducts ?? _seed);
+  addTearDown(cart.close);
+  final router = GoRouter(
+    initialLocation: initial,
+    routes: [
+      GoRoute(path: AppRoutes.home, builder: (_, __) => const HomeScreen()),
+      GoRoute(path: AppRoutes.cart, builder: (_, __) => const CartScreen()),
+      GoRoute(
+        path: AppRoutes.productDetails,
+        builder: (_, s) => ProductDetailsScreen(product: s.extra! as Product),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: cart),
+        BlocProvider(create: (_) => SearchHistoryCubit()),
+      ],
+      child: ScreenUtilInit(
+        designSize: RoomoraApp.designSize,
+        builder: (_, __) => MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          routerConfig: router,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (router, cart);
+}
+
+void main() {
+  setUpAll(loadPoppins);
+
+  group('CartCubit', () {
+    final a = _seed[0], b = _seed[1];
+
+    test('add prepends new items and bumps existing ones', () {
+      final cart = CartCubit();
+      cart.add(a);
+      cart.add(b);
+      expect(cart.state.map((i) => i.product.id), [b.id, a.id]);
+      cart.add(a, quantity: 2);
+      expect(cart.itemFor(a.id)?.quantity, 3);
+      expect(cart.state.length, 2);
+    });
+
+    test('quantity is clamped; totals; remove and clear', () {
+      final cart = CartCubit.withProducts([a, b]); // 172 + 120
+      cart.setQuantity(a.id, 0);
+      expect(cart.itemFor(a.id)?.quantity, 1);
+      cart.setQuantity(a.id, 500);
+      expect(cart.itemFor(a.id)?.quantity, CartItem.maxQuantity);
+      cart.setQuantity(a.id, 2);
+      expect(cart.itemCount, 3);
+      expect(cart.subtotal, 172 * 2 + 120);
+      cart.remove(a.id);
+      expect(cart.state.single.product.id, b.id);
+      cart.clear();
+      expect(cart.state, isEmpty);
+    });
+  });
+
+  testWidgets('Cart matches Figma geometry at 428x926', (tester) async {
+    await _pumpApp(tester);
+    Rect r(Finder f) => tester.getRect(f);
+
+    expect(r(find.byType(AppBackButton)).topLeft, const Offset(24, 63));
+    expect(r(find.text('Add to Cart')).center.dx, closeTo(214, 1));
+
+    // Cards: 380x115 at x 24, tops 135 / 266 / 397 / … (16 apart).
+    final cards = find.byType(CartItemCard);
+    for (var i = 0; i < 4; i++) {
+      final card = r(cards.at(i));
+      expect(card.left, closeTo(24, 0.5));
+      expect(card.size, const Size(380, 115));
+      expect(card.top, closeTo(135 + i * 131, 1), reason: 'card $i');
+    }
+    expect(find.text('Duplo high chair'), findsOneWidget);
+    expect(find.text('D4 lounge arm wood'), findsOneWidget);
+  });
+
+  testWidgets('Steppers update the cart; minus stops at 1', (tester) async {
+    final (_, cart) = await _pumpApp(tester);
+    final first = find.byType(CartItemCard).first;
+    Finder inFirst(String label) =>
+        find.descendant(of: first, matching: find.bySemanticsLabel(label));
+
+    await tester.tap(inFirst('Increase quantity'));
+    await tester.pump();
+    expect(cart.itemFor(_seed[0].id)?.quantity, 2);
+    await tester.tap(inFirst('Decrease quantity'));
+    await tester.tap(inFirst('Decrease quantity')); // disabled at 1
+    await tester.pump();
+    expect(cart.itemFor(_seed[0].id)?.quantity, 1);
+  });
+
+  testWidgets('Swipe left removes an item; empty cart shows a message', (
+    tester,
+  ) async {
+    final (_, cart) = await _pumpApp(tester, cartProducts: [_seed[0]]);
+    await tester.drag(find.byType(CartItemCard), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(cart.state, isEmpty);
+    expect(find.text('Your cart is empty'), findsOneWidget);
+  });
+
+  testWidgets('Tapping an item opens its details', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.text('B2 lounge chair'));
+    await tester.pumpAndSettle();
+    final details = tester.widget<ProductDetailsScreen>(
+      find.byType(ProductDetailsScreen),
+    );
+    expect(details.product.id, _seed[1].id);
+  });
+
+  testWidgets('Home basket button and Bag tab open the Cart', (tester) async {
+    final (router, _) = await _pumpApp(tester, initial: AppRoutes.home);
+    await tester.tap(find.bySemanticsLabel('Basket'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CartScreen), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Bag'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CartScreen), findsOneWidget);
+  });
+
+  testWidgets('Carousel basket button adds to the cart with feedback', (
+    tester,
+  ) async {
+    final (_, cart) = await _pumpApp(
+      tester,
+      initial: AppRoutes.home,
+      cartProducts: const [],
+    );
+    await tester.tap(find.bySemanticsLabel('Add Elegant Armchair to basket'));
+    await tester.pumpAndSettle(); // snackbar entrance animation
+    expect(cart.itemFor('elegant-armchair')?.quantity, 1);
+    expect(find.text('Elegant Armchair added to cart'), findsOneWidget);
+    // The snackbar floats above the bottom navigation bar.
+    // (Measure the visible card: SnackBar's own rect includes its margin.)
+    final card = find
+        .descendant(of: find.byType(SnackBar), matching: find.byType(Material))
+        .first;
+    expect(
+      tester.getRect(card).bottom,
+      lessThanOrEqualTo(tester.getRect(find.bySemanticsLabel('Scan')).top),
+    );
+
+    await tester.tap(find.text('View'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CartScreen), findsOneWidget);
+    expect(find.text('Elegant Armchair'), findsOneWidget);
+  });
+
+  testWidgets('Cart matches golden (Figma items)', (tester) async {
+    await _pumpApp(tester);
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await tester.pump();
+    await expectLater(
+      find.byType(CartScreen),
+      matchesGoldenFile('goldens/cart.png'),
+    );
+  });
+}

@@ -4,6 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/cart/presentation/cubit/cart_cubit.dart';
+import 'features/home/presentation/models/home_catalog.dart';
 import 'features/search/presentation/cubit/search_history_cubit.dart';
 
 class RoomoraApp extends StatelessWidget {
@@ -18,8 +20,14 @@ class RoomoraApp extends StatelessWidget {
       designSize: designSize,
       minTextAdapt: true,
       // App-scoped state shared across routes.
-      builder: (context, _) => BlocProvider(
-        create: (_) => SearchHistoryCubit(),
+      builder: (context, _) => MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => SearchHistoryCubit()),
+          // Placeholder: starts with the six Figma cart items.
+          BlocProvider(
+            create: (_) => CartCubit.withProducts(HomeCatalog.cartSeed),
+          ),
+        ],
         child: MaterialApp.router(
           title: 'Roomora',
           debugShowCheckedModeBanner: false,

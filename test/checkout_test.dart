@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:roomora/core/routing/app_routes.dart';
 import 'package:roomora/core/theme/app_theme.dart';
 import 'package:roomora/core/widgets/app_back_button.dart';
 import 'package:roomora/core/widgets/quantity_stepper.dart';
+import 'package:roomora/features/cart/presentation/cubit/cart_cubit.dart';
 import 'package:roomora/features/checkout/presentation/models/checkout_order.dart';
 import 'package:roomora/features/checkout/presentation/screens/checkout_screen.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
@@ -139,11 +141,16 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
+    final cart = CartCubit();
+    addTearDown(cart.close);
     await tester.pumpWidget(
-      ScreenUtilInit(
-        designSize: RoomoraApp.designSize,
-        builder: (_, __) =>
-            MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      BlocProvider.value(
+        value: cart,
+        child: ScreenUtilInit(
+          designSize: RoomoraApp.designSize,
+          builder: (_, __) =>
+              MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -152,6 +159,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CheckoutScreen), findsOneWidget);
     expect(find.text('Duplo high chair'), findsOneWidget);
+    // "Add to Cart" really adds the product to the cart.
+    expect(cart.itemFor(_duplo.id)?.quantity, 1);
 
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();

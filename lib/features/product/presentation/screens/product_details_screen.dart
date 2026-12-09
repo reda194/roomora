@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
+import '../../../cart/presentation/cubit/cart_cubit.dart';
 import '../../../home/presentation/models/home_models.dart';
 import '../../../home/presentation/widgets/framed_image.dart';
 
@@ -43,13 +45,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     }
   }
 
-  void _openCart() {
-    // TODO: open the cart once it is designed.
-  }
+  void _openCart() => context.push(AppRoutes.cart);
 
-  /// No cart state exists yet, so "Add to Cart" goes straight to Checkout
-  /// for this product (the next screen in the Figma flow).
-  void _addToCart() => context.push(AppRoutes.checkout, extra: _product);
+  /// Adds the product to the cart, then continues to Checkout for it (the
+  /// next screen in the Figma flow).
+  void _addToCart() {
+    context.read<CartCubit>().add(_product);
+    context.push(AppRoutes.checkout, extra: _product);
+  }
 
   @override
   Widget build(BuildContext context) {

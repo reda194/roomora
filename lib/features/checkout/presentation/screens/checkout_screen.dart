@@ -11,10 +11,9 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/quantity_stepper.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../home/presentation/models/home_models.dart';
-import '../../../home/presentation/widgets/framed_image.dart';
+import '../../../cart/presentation/widgets/cart_item_card.dart';
 import '../models/checkout_order.dart';
 
 /// Figma: Checkout (1:8723) — frame 428x926.
@@ -75,8 +74,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   children: [
                     _header(),
                     SizedBox(height: 24.h), // header end 111 → card 135
-                    _OrderItemCard(
-                      order: _order,
+                    CartItemCard(
+                      product: _order.product,
+                      quantity: _order.quantity,
                       onDecrease: _order.canDecrease
                           ? () => _setQuantity(_order.quantity - 1)
                           : null,
@@ -145,80 +145,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             child: AppBackButton(onPressed: _back),
           ),
           Text('Checkout', style: AppTextStyles.appBarTitle),
-        ],
-      ),
-    );
-  }
-}
-
-/// Figma "Product Card" (1:8739): 380x115 white, radius 25; 115x99 image
-/// tile at (8, 8); name (Regular 20) at (137, 27), price at (137, 66);
-/// quantity stepper bottom-right (x 287, y 75).
-class _OrderItemCard extends StatelessWidget {
-  const _OrderItemCard({
-    required this.order,
-    required this.onDecrease,
-    required this.onIncrease,
-  });
-
-  final CheckoutOrder order;
-  final VoidCallback? onDecrease;
-  final VoidCallback? onIncrease;
-
-  @override
-  Widget build(BuildContext context) {
-    final product = order.product;
-    return Container(
-      height: 115.w,
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(25.r),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 8.w,
-            top: 8.w,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20.r),
-              child: Container(
-                width: 115.w,
-                height: 99.w,
-                color: AppColors.surfaceMuted,
-                child: FramedImage(
-                  asset: product.image,
-                  frame: product.imageFrame ?? const Rect.fromLTWH(0, 0, 1, 1),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 137.w,
-            top: 27.w,
-            right: 16.w,
-            child: Text(
-              product.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.productNameLarge,
-            ),
-          ),
-          Positioned(
-            left: 137.w,
-            top: 66.w,
-            child: Text(product.formattedPrice, style: AppTextStyles.price),
-          ),
-          // Figma: stepper left at x 287 with "1" (85.7 wide) → 7.3 from the
-          // right. Right-anchored so 2-digit quantities grow inward.
-          Positioned(
-            right: 7.3.w,
-            bottom: 8.w,
-            child: QuantityStepper(
-              value: order.quantity,
-              onDecrease: onDecrease,
-              onIncrease: onIncrease,
-            ),
-          ),
         ],
       ),
     );

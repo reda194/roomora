@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/screens/create_account_screen.dart';
 import '../../features/auth/presentation/screens/verification_screen.dart';
+import '../../features/cart/presentation/screens/cart_screen.dart';
 import '../../features/checkout/presentation/models/checkout_order.dart';
 import '../../features/checkout/presentation/screens/checkout_screen.dart';
 import '../../features/order/presentation/screens/order_success_screen.dart';
@@ -64,6 +65,10 @@ final GoRouter appRouter = GoRouter(
           state.extra is Product ? null : AppRoutes.home,
       builder: (context, state) =>
           CheckoutScreen(product: state.extra! as Product),
+    ),
+    GoRoute(
+      path: AppRoutes.cart,
+      builder: (context, state) => const CartScreen(),
     ),
     GoRoute(
       path: AppRoutes.payment,

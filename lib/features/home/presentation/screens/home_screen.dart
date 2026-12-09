@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
+import '../../../cart/presentation/cubit/cart_cubit.dart';
 import '../../../filter/presentation/models/filter_criteria.dart';
 import '../../../filter/presentation/widgets/filter_sheet.dart';
 import '../models/home_catalog.dart';
@@ -71,6 +73,31 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openProduct(Product product) =>
       context.push(AppRoutes.productDetails, extra: product);
 
+  void _openCart() => context.push(AppRoutes.cart);
+
+  /// Card basket button: adds to the cart. Figma shows no feedback, so a
+  /// brief snackbar confirms it (with a shortcut to the cart).
+  void _addToCart(Product product) {
+    context.read<CartCubit>().add(product);
+    // Float above the bottom bar (and its raised Scan button).
+    final aboveNav =
+        MediaQuery.paddingOf(context).bottom +
+        12.h +
+        AppBottomNavBar.barHeight +
+        AppBottomNavBar.scanOverhang +
+        8.h;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${product.name} added to cart'),
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.fromLTRB(24.w, 0, 24.w, aboveNav),
+          action: SnackBarAction(label: 'View', onPressed: _openCart),
+        ),
+      );
+  }
+
   void _todo() {
     // TODO: wire to the corresponding screen/flow when it is designed.
   }
@@ -102,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: HomeHeader(
                           onProfilePressed: _todo,
                           onNotificationsPressed: _todo,
-                          onBasketPressed: _todo,
+                          onBasketPressed: _openCart,
                         ),
                       ),
                     ),
@@ -140,7 +167,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         itemBuilder: (context, i) => Center(
                           child: FeaturedProductCard(
                             product: HomeCatalog.featured[i],
-                            onAddToBasket: _todo,
+                            onAddToBasket: () =>
+                                _addToCart(HomeCatalog.featured[i]),
                             onTap: () => _openProduct(HomeCatalog.featured[i]),
                           ),
                         ),
@@ -181,7 +209,8 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Center(
                 child: AppBottomNavBar(
                   currentTab: AppTab.home,
-                  onTabSelected: (_) => _todo(),
+                  onTabSelected: (tab) =>
+                      tab == AppTab.bag ? _openCart() : _todo(),
                   onScanPressed: _todo,
                 ),
               ),

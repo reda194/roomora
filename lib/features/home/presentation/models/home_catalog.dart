@@ -81,4 +81,40 @@ abstract final class HomeCatalog {
       imageFrame: Rect.fromLTWH(-0.0671, 0.0505, 1.1212, 0.8687),
     ),
   ];
+
+  /// Cart contents shown in Figma (Cart, 1:7938), top to bottom. Image
+  /// frames are the Figma crops inside the 115x99 tile.
+  static final List<Product> cartSeed = [
+    newCollections[0], // Duplo high chair, $172
+    newCollections[1], // B2 lounge chair, $120
+    const Product(
+      id: 'd4-lounge-arm-wood',
+      name: 'D4 lounge arm wood',
+      price: 115,
+      image: AppAssets.productD4LoungeArmWood,
+      imageFrame: Rect.fromLTWH(-0.1739, -0.6481, 1.2348, 1.9125),
+    ),
+    const Product(
+      id: 'ox-eyes-chair',
+      name: 'Ox eyes chair',
+      price: 160,
+      image: AppAssets.productOxEyesChair,
+      imageFrame: Rect.fromLTWH(-0.2502, -0.1422, 1.4849, 1.1523),
+    ),
+    const Product(
+      id: 'ox-duplo-high',
+      name: 'Ox duplo high',
+      price: 175,
+      image: AppAssets.productOxDuploHigh,
+      imageFrame: Rect.fromLTWH(0.1056, 0.1341, 0.7889, 0.7548),
+    ),
+    // A different photo/price from the Home carousel's "Solace Chair".
+    const Product(
+      id: 'solace-chair-classic',
+      name: 'Solace Chair',
+      price: 185,
+      image: AppAssets.productSolaceChairClassic,
+      imageFrame: Rect.fromLTWH(-0.0261, -0.1061, 1.0609, 1.2323),
+    ),
+  ];
 }

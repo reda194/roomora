@@ -7,6 +7,7 @@ abstract final class AppRoutes {
   static const String search = '/search';
   static const String productDetails = '/product';
   static const String checkout = '/checkout';
+  static const String cart = '/cart';
   static const String payment = '/payment';
   static const String orderSuccess = '/order-success';
 }
