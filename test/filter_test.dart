@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:roomora/app.dart';
+import 'package:roomora/core/routing/app_routes.dart';
 import 'package:roomora/core/theme/app_theme.dart';
 import 'package:roomora/features/filter/presentation/models/filter_criteria.dart';
 import 'package:roomora/features/filter/presentation/widgets/filter_sheet.dart';
@@ -16,12 +18,27 @@ void _setFigmaView(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// [home] behind a router with a stub product list (where Home's
+/// "Apply Filter" now navigates). Tap "LIST" to come back.
 Widget _app(Widget home) => ScreenUtilInit(
   designSize: RoomoraApp.designSize,
-  builder: (_, __) => MaterialApp(
+  builder: (_, __) => MaterialApp.router(
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
-    home: home,
+    routerConfig: GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => home),
+        GoRoute(
+          path: AppRoutes.products,
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.pop(),
+              child: const Text('LIST'),
+            ),
+          ),
+        ),
+      ],
+    ),
   ),
 );
 
@@ -158,6 +175,9 @@ void main() {
     await _openFromHome(tester);
     await tester.tap(find.text('Cloths'));
     await tester.tap(find.text('Apply Filter'));
+    await tester.pumpAndSettle();
+    // Applying opens the filtered list; come back to Home.
+    await tester.tap(find.text('LIST'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('All'));

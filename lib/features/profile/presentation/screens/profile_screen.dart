@@ -77,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
         iconSize: 22.0079,
         label: 'Notifications Preferences',
         iconOffset: const Offset(9, 9),
-        onTap: todo,
+        onTap: () => context.push(AppRoutes.notificationPrefs),
       ),
     ];
     final otherItems = [

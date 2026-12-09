@@ -13,6 +13,7 @@ class Product {
     this.imageFrame,
     this.detailImageFrame,
     this.gridImage,
+    this.category = CategoryKind.armchair,
     this.description,
     this.rating = 4.8,
     this.reviewCount = 251,
@@ -39,6 +40,10 @@ class Product {
   /// Figma's ready-made 2-column grid tile (photo on the squircle tile),
   /// used by Favorites and AI results. `null` = composed from [image].
   final String? gridImage;
+
+  /// Home category chip this product belongs to. Every catalog item so far
+  /// is seating ("Armchairs").
+  final CategoryKind category;
 
   /// Long description; falls back to the Figma copy with this name.
   final String? description;

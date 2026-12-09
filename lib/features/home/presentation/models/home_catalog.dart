@@ -133,4 +133,39 @@ abstract final class HomeCatalog {
     cartSeed[2], // D4 lounge arm wood
     cartSeed[5], // Solace Chair
   ];
+
+  /// Every product once (by id), Home order first — what browsing and
+  /// search run over until the catalog API exists.
+  // TODO: page through the catalog API instead.
+  static List<Product> get all {
+    final seen = <String>{};
+    return [
+      for (final p in [...featured, ...newCollections, ...cartSeed])
+        if (seen.add(p.id)) p,
+    ];
+  }
+
+  /// Name search, case-insensitive; every word must match.
+  static List<Product> search(String query) {
+    final words = query
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return const [];
+    return [
+      for (final p in all)
+        if (words.every(p.name.toLowerCase().contains)) p,
+    ];
+  }
+
+  static List<Product> inCategory(CategoryKind kind) => [
+    for (final p in all)
+      if (p.category == kind) p,
+  ];
+
+  static List<Product> priced(double min, double max) => [
+    for (final p in all)
+      if (p.price >= min && p.price <= max) p,
+  ];
 }

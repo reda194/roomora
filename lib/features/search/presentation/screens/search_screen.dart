@@ -12,6 +12,8 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
+import '../../../favorites/presentation/screens/product_list_screen.dart';
+import '../../../home/presentation/models/home_catalog.dart';
 import '../cubit/search_history_cubit.dart';
 
 /// Figma: Search (1:8506) — frame 428x926. The keyboard in the frame is the
@@ -48,8 +50,18 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _submit(String term) {
-    context.read<SearchHistoryCubit>().add(term);
-    // TODO: show search results once the results screen is designed.
+    final query = term.trim();
+    if (query.isEmpty) return;
+    context.read<SearchHistoryCubit>().add(query);
+    context.push(
+      AppRoutes.products,
+      extra: ProductListArgs(
+        title: '“$query”',
+        products: HomeCatalog.search(query),
+        emptyMessage:
+            'No results for “$query”. Try another word, or ask AI Roomora.',
+      ),
+    );
   }
 
   void _useTerm(String term) {

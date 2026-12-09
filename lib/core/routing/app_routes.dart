@@ -16,6 +16,7 @@ abstract final class AppRoutes {
   static const String personalInfo = '/profile/personal-info';
   static const String passwordSecurity = '/profile/password-security';
   static const String language = '/profile/language';
+  static const String notificationPrefs = '/profile/notifications';
   static const String helpSupport = '/profile/help';
   static const String terms = '/profile/terms';
   static const String payment = '/payment';
@@ -25,6 +26,7 @@ abstract final class AppRoutes {
   static const String orderDetails = '/orders/details';
   static const String courierChat = '/orders/chat';
   static const String favorites = '/favorites';
+  static const String products = '/products';
   static const String ai = '/ai';
   static const String aiChat = '/ai/chat';
   static const String aiVoice = '/ai/voice';

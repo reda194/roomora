@@ -93,6 +93,15 @@ void main() {
           path: AppRoutes.ai,
           builder: (_, __) => const Scaffold(body: Text('AI ROOMORA')),
         ),
+        GoRoute(
+          path: AppRoutes.products,
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.pop(),
+              child: const Text('LIST'),
+            ),
+          ),
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -108,7 +117,11 @@ void main() {
 
     expect(chips().selected, HomeCatalog.categories[1].kind); // All
     await tester.tap(find.bySemanticsLabel('Armchairs'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    // A category opens its product list; the chip stays selected.
+    expect(find.text('LIST'), findsOneWidget);
+    await tester.tap(find.text('LIST'));
+    await tester.pumpAndSettle();
     expect(chips().selected, HomeCatalog.categories[2].kind);
 
     await tester.tap(find.bySemanticsLabel('AI assistant'));

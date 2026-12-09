@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/confirm_sheet.dart';
+import '../../../../core/widgets/toggle_row.dart';
 import '../../../auth/presentation/account_data.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
@@ -274,7 +275,7 @@ class _SecurityToggles extends StatelessWidget {
                 ),
                 SizedBox(height: 15.h), // divider → next row (56 pitch)
               ],
-              _ToggleRow(
+              ToggleRow(
                 label: rows[i].$1,
                 value: rows[i].$2,
                 onChanged: rows[i].$3,
@@ -284,37 +285,6 @@ class _SecurityToggles extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onChanged(!value),
-        child: SizedBox(
-          height: 24.h,
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: AppTextStyles.sectionLabel)),
-              AppSwitch(value: value, onChanged: onChanged),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -35,10 +35,23 @@ Future<SearchHistoryCubit> _pump(
       value: cubit,
       child: ScreenUtilInit(
         designSize: RoomoraApp.designSize,
-        builder: (_, __) => MaterialApp(
+        builder: (_, __) => MaterialApp.router(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
-          home: const SearchScreen(),
+          routerConfig: GoRouter(
+            routes: [
+              GoRoute(path: '/', builder: (_, __) => const SearchScreen()),
+              GoRoute(
+                path: AppRoutes.products,
+                builder: (context, _) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => context.pop(),
+                    child: const Text('LIST'),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -149,8 +162,12 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'velvet sofa');
     await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.pump();
+    await tester.pumpAndSettle();
+    // Submitting records the term and opens the results.
     expect(cubit.state.first, 'velvet sofa');
+    expect(find.text('LIST'), findsOneWidget);
+    await tester.tap(find.text('LIST'));
+    await tester.pumpAndSettle();
     expect(find.text('velvet sofa'), findsNWidgets(2)); // field + history
   });
 

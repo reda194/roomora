@@ -12,6 +12,7 @@ import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../cart/presentation/cubit/cart_cubit.dart';
 import '../../../filter/presentation/models/filter_criteria.dart';
 import '../../../filter/presentation/widgets/filter_sheet.dart';
+import '../../../favorites/presentation/screens/product_list_screen.dart';
 import '../models/home_catalog.dart';
 import '../models/home_models.dart';
 import '../widgets/category_chips.dart';
@@ -60,14 +61,37 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     setState(() => _category = category.kind);
-    // TODO: filter products by category once catalog data supports it.
+    if (category.kind == CategoryKind.all) return;
+    // The chip stays selected; its products open as a list.
+    context.push(
+      AppRoutes.products,
+      extra: ProductListArgs(
+        title: category.label,
+        products: HomeCatalog.inCategory(category.kind),
+        emptyMessage:
+            'No ${category.label.toLowerCase()} yet — check back soon.',
+      ),
+    );
   }
 
   Future<void> _openFilter() async {
     final applied = await showFilterSheet(context, initial: _filter);
     if (applied == null || !mounted) return;
     setState(() => _filter = applied);
-    // TODO: apply price/category filters once catalog data supports it.
+    final p = applied.price;
+    final products = HomeCatalog.priced(p.start, p.end);
+    // TODO: filter by tag too once products carry Figma's filter tags.
+    context.push(
+      AppRoutes.products,
+      extra: ProductListArgs(
+        title: 'Filtered results',
+        products: products,
+        subtitle:
+            '${products.length} items · '
+            '\$${p.start.round()} – \$${p.end.round()}',
+        emptyMessage: 'No products in this price range.',
+      ),
+    );
   }
 
   void _openProduct(Product product) =>
@@ -186,7 +210,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         minHeight: 36.h, // section 729 → list 765
                         child: _SectionHeader(
                           title: 'New collections',
-                          onSeeAll: _todo,
+                          onSeeAll: () => context.push(
+                            AppRoutes.products,
+                            extra: ProductListArgs(
+                              title: 'All products',
+                              products: HomeCatalog.all,
+                            ),
+                          ),
                         ),
                       ),
                     ),
