@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
+import '../scan.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/routing/tab_navigation.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -101,9 +102,7 @@ class AiWelcomeScreen extends StatelessWidget {
                   onTabSelected: (tab) => tab == AppTab.home
                       ? context.go(AppRoutes.home)
                       : openTab(context, tab, current: AppTab.home),
-                  onScanPressed: () {
-                    // TODO: open Scan once its purpose is decided.
-                  },
+                  onScanPressed: () => Scan.start(context),
                 ),
               ),
             ),

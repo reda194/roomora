@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,9 +32,16 @@ import '../widgets/ai_widgets.dart';
 /// and the results in the 2-column product grid from y 257. The prompt bar
 /// (attach a product, type, or speak) is pinned over a white fade.
 class AiChatScreen extends StatefulWidget {
-  const AiChatScreen({super.key, this.assistant = const AiAssistant()});
+  const AiChatScreen({
+    super.key,
+    this.assistant = const AiAssistant(),
+    this.photoPath,
+  });
 
   final AiAssistant assistant;
+
+  /// A scanned photo (from Scan) to answer straight away.
+  final String? photoPath;
 
   @override
   State<AiChatScreen> createState() => _AiChatScreenState();
@@ -42,6 +51,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final _prompt = TextEditingController();
   AiAnswer? _answer;
   Product? _attachment;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.photoPath case final path?) {
+      _answer = widget.assistant.searchPhoto(path);
+    }
+  }
 
   @override
   void dispose() {
@@ -325,11 +342,28 @@ class _Results extends StatelessWidget {
         children: [
           SizedBox(height: 24.h), // header end 111 → mark 135
           Center(
-            child: SvgPicture.asset(
-              AppAssets.aiLogo,
-              width: 44.22.w,
-              height: 44.5.w,
-            ),
+            child: switch (answer.photoPath) {
+              // Not in Figma: a scanned photo stands in for the mark.
+              final path? => ClipRRect(
+                borderRadius: BorderRadius.circular(12.r),
+                child: Image.file(
+                  File(path),
+                  width: 88.w,
+                  height: 88.w,
+                  fit: BoxFit.cover,
+                  semanticLabel: 'Your photo',
+                  errorBuilder: (_, __, ___) => SizedBox.square(
+                    dimension: 88.w,
+                    child: const ColoredBox(color: AppColors.surfaceMuted),
+                  ),
+                ),
+              ),
+              null => SvgPicture.asset(
+                AppAssets.aiLogo,
+                width: 44.22.w,
+                height: 44.5.w,
+              ),
+            },
           ),
           SizedBox(height: 12.h),
           TopAlignedBox(

@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../ai/presentation/scan.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../../core/constants/app_assets.dart';
@@ -36,10 +37,6 @@ class ProfileScreen extends StatelessWidget {
       } else {
         context.go(AppRoutes.home);
       }
-    }
-
-    void todo() {
-      // TODO: open the matching screen once it is designed.
     }
 
     final accountItems = [
@@ -190,7 +187,7 @@ class ProfileScreen extends StatelessWidget {
                         break; // already here
                     }
                   },
-                  onScanPressed: todo,
+                  onScanPressed: () => Scan.start(context),
                 ),
               ),
             ),

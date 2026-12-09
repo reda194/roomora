@@ -12,6 +12,10 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Roomora uses the camera to scan furniture you like and find similar pieces.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Roomora uses your photos to find furniture similar to a picture you choose.</string>
 	<key>CFBundleName</key>
 	<string>roomora</string>
 	<key>CFBundlePackageType</key>

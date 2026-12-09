@@ -33,6 +33,7 @@ import '../../features/order/presentation/screens/track_order_screen.dart';
 import '../../features/address/presentation/screens/add_address_screen.dart';
 import '../../features/favorites/presentation/screens/favorites_screen.dart';
 import '../../features/favorites/presentation/screens/product_list_screen.dart';
+import '../../features/ai/presentation/scan.dart';
 import '../../features/ai/presentation/screens/ai_chat_screen.dart';
 import '../../features/ai/presentation/screens/ai_voice_screen.dart';
 import '../../features/ai/presentation/screens/ai_welcome_screen.dart';
@@ -192,7 +193,12 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.aiChat,
-      builder: (context, state) => const AiChatScreen(),
+      // `extra` = AiChatArgs (e.g. a scanned photo); optional.
+      builder: (context, state) => AiChatScreen(
+        photoPath: state.extra is AiChatArgs
+            ? (state.extra! as AiChatArgs).photoPath
+            : null,
+      ),
     ),
     GoRoute(
       path: AppRoutes.aiVoice,

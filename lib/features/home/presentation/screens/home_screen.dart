@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../ai/presentation/scan.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -128,10 +129,6 @@ class _HomeScreenState extends State<HomeScreen> {
           action: SnackBarAction(label: 'View', onPressed: _openCart),
         ),
       );
-  }
-
-  void _todo() {
-    // TODO: wire to the corresponding screen/flow when it is designed.
   }
 
   @override
@@ -264,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         context.push(AppRoutes.favorites);
                     }
                   },
-                  onScanPressed: _todo,
+                  onScanPressed: () => Scan.start(context),
                 ),
               ),
             ),

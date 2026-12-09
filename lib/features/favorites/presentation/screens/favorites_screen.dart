@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../ai/presentation/scan.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/routing/tab_navigation.dart';
@@ -107,9 +108,7 @@ class FavoritesScreen extends StatelessWidget {
                   currentTab: AppTab.favorites,
                   onTabSelected: (tab) =>
                       openTab(context, tab, current: AppTab.favorites),
-                  onScanPressed: () {
-                    // TODO: open Scan once its purpose is decided.
-                  },
+                  onScanPressed: () => Scan.start(context),
                 ),
               ),
             ),

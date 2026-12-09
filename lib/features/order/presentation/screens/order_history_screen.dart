@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../ai/presentation/scan.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -212,9 +213,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 child: AppBottomNavBar(
                   currentTab: AppTab.bag,
                   onTabSelected: _onTab,
-                  onScanPressed: () {
-                    // TODO: open Scan once it is designed.
-                  },
+                  onScanPressed: () => Scan.start(context),
                 ),
               ),
             ),

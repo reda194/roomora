@@ -5,15 +5,22 @@ import '../../../home/presentation/models/home_models.dart';
 
 /// One answer from AI Roomora: a headline and the products it found.
 class AiAnswer extends Equatable {
-  const AiAnswer({required this.headline, required this.products});
+  const AiAnswer({
+    required this.headline,
+    required this.products,
+    this.photoPath,
+  });
 
   final String headline;
   final List<Product> products;
 
+  /// The scanned photo this answers, if any (shown above the headline).
+  final String? photoPath;
+
   bool get isEmpty => products.isEmpty;
 
   @override
-  List<Object?> get props => [headline, products];
+  List<Object?> get props => [headline, products, photoPath];
 }
 
 /// The three Figma quick actions (AI Roomora Add Prompt, 1:11167).
@@ -102,6 +109,15 @@ class AiAssistant {
         : 'Here’s what I found for “${prompt.trim()}”';
     return AiAnswer(headline: headline, products: results);
   }
+
+  /// Answers a scanned photo ("find furniture like this").
+  // TODO: send the photo to the visual-search API; this returns the
+  // catalog's seating as a stand-in.
+  AiAnswer searchPhoto(String photoPath) => AiAnswer(
+    headline: 'Here are pieces that match your photo',
+    products: _products,
+    photoPath: photoPath,
+  );
 
   /// Answers a quick action. [favorites] personalises the results.
   AiAnswer quickAction(

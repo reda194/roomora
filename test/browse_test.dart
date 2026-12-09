@@ -106,6 +106,19 @@ void main() {
       expect(HomeCatalog.inCategory(CategoryKind.armchair).length, 9);
       expect(HomeCatalog.inCategory(CategoryKind.stool), isEmpty);
       expect(HomeCatalog.priced(100, 150).every((p) => p.price <= 150), isTrue);
+      // Filter sheet: tags narrow by category; none selected = any.
+      expect(HomeCatalog.filtered(min: 0, max: 600).length, 9);
+      expect(
+        HomeCatalog.filtered(min: 0, max: 600, categories: {'Stools'}),
+        isEmpty,
+      );
+      final mid = HomeCatalog.filtered(
+        min: 100,
+        max: 200,
+        categories: {'Armchairs', 'Desks'},
+      );
+      expect(mid, isNotEmpty);
+      expect(mid.every((p) => p.price >= 100 && p.price <= 200), isTrue);
     });
   });
 
