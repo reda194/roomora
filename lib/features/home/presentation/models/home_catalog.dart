@@ -1,0 +1,82 @@
+import 'package:flutter/painting.dart';
+
+import '../../../../core/constants/app_assets.dart';
+import 'home_models.dart';
+
+/// Placeholder Home content copied from Figma (Home, node 1:7575).
+/// Replace with repository/API data once the catalog backend exists.
+abstract final class HomeCatalog {
+  static const List<Category> categories = [
+    Category(
+      kind: CategoryKind.ai,
+      label: 'AI assistant',
+      icon: AppAssets.categoryAi,
+    ),
+    Category(kind: CategoryKind.all, label: 'All'),
+    Category(
+      kind: CategoryKind.armchair,
+      label: 'Armchairs',
+      icon: AppAssets.categoryArmchair,
+    ),
+    Category(
+      kind: CategoryKind.stool,
+      label: 'Stools',
+      icon: AppAssets.categoryStool,
+    ),
+    Category(
+      kind: CategoryKind.table,
+      label: 'Tables',
+      icon: AppAssets.categoryTable,
+    ),
+    Category(
+      kind: CategoryKind.desk,
+      label: 'Desks',
+      icon: AppAssets.categoryDesk,
+    ),
+  ];
+
+  /// Carousel order left → right; Figma centers index 1.
+  static const List<Product> featured = [
+    Product(
+      id: 'solace-chair',
+      name: 'Solace Chair',
+      price: 340,
+      image: AppAssets.productSolaceChair,
+    ),
+    Product(
+      id: 'elegant-armchair',
+      name: 'Elegant Armchair',
+      price: 340,
+      image: AppAssets.productElegantArmchair,
+      // 232x232 at (23, 7) inside the 270x319 card.
+      imageFrame: Rect.fromLTWH(23 / 270, 7 / 319, 232 / 270, 232 / 319),
+    ),
+    Product(
+      id: 'b2-lounge-chair',
+      name: 'B2 lounge chair',
+      price: 340,
+      image: AppAssets.productB2LoungeChair,
+    ),
+  ];
+
+  static const int initialFeaturedIndex = 1;
+
+  static const List<Product> newCollections = [
+    Product(
+      id: 'duplo-high-chair',
+      name: 'Duplo high chair',
+      price: 172,
+      image: AppAssets.collectionDuploHighChair,
+      // Figma: h 106.06%, left -12.38%, top 0, w 121.25%.
+      imageFrame: Rect.fromLTWH(-0.1238, 0, 1.2125, 1.0606),
+    ),
+    Product(
+      id: 'b2-lounge-chair-collection',
+      name: 'B2 lounge chair',
+      price: 120,
+      image: AppAssets.collectionB2LoungeChair,
+      // Figma: h 86.87%, left -6.71%, top 5.05%, w 112.12%.
+      imageFrame: Rect.fromLTWH(-0.0671, 0.0505, 1.1212, 0.8687),
+    ),
+  ];
+}

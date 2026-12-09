@@ -1,0 +1,82 @@
+/// Central registry of asset paths.
+abstract final class AppAssets {
+  static const String _svgs = 'assets/svgs';
+  static const String _images = 'assets/images';
+
+  static const String logo = '$_svgs/logo.svg';
+
+  // Icons
+  static const String eye = '$_svgs/eye.svg';
+  static const String eyeClosed = '$_svgs/eye_closed.svg';
+  static const String dividerLine = '$_svgs/divider_line.svg';
+  static const String google = '$_svgs/google.svg';
+  static const String facebook = '$_svgs/facebook.svg';
+  static const String backButton = '$_svgs/back_button.svg';
+  static const String smsLock = '$_svgs/sms_lock.svg';
+  static const String close = '$_svgs/close.svg';
+
+  // Search
+  static const String search = '$_svgs/search.svg';
+  static const String history = '$_svgs/history.svg';
+  static const String remove = '$_svgs/remove.svg';
+  static const String listDivider = '$_svgs/list_divider.svg';
+
+  // Filter
+  static const String priceHistogram = '$_svgs/price_histogram.svg';
+
+  // Verification illustration
+  static const String verificationRingOuter =
+      '$_svgs/verification_ring_outer.svg';
+  static const String verificationRingInner =
+      '$_svgs/verification_ring_inner.svg';
+
+  // Home — header & buttons
+  static const String avatarRing = '$_svgs/avatar_ring.svg';
+  static const String bellButton = '$_svgs/bell_button.svg';
+  static const String basket = '$_svgs/basket.svg';
+  static const String basketWhite = '$_svgs/basket_white.svg';
+  static const String circleWhite = '$_svgs/circle_white.svg';
+  static const String circleTranslucent = '$_svgs/circle_translucent.svg';
+  static const String circleBlack = '$_svgs/circle_black.svg';
+
+  // Home — categories
+  static const String categoryAi = '$_svgs/category_ai.svg';
+  static const String categoryArmchair = '$_svgs/category_armchair.svg';
+  static const String categoryStool = '$_svgs/category_stool.svg';
+  static const String categoryTable = '$_svgs/category_table.svg';
+  static const String categoryDesk = '$_svgs/category_desk.svg';
+
+  // Home — product card shapes
+  static const String productCardBg = '$_svgs/product_card_bg.svg';
+  static const String productImageBg = '$_svgs/product_image_bg.svg';
+
+  // Bottom navigation
+  static const String navHome = '$_svgs/nav_home.svg';
+  static const String navBag = '$_svgs/nav_bag.svg';
+  static const String navHeart = '$_svgs/nav_heart.svg';
+  static const String navUser = '$_svgs/nav_user.svg';
+  static const String navScan = '$_svgs/nav_scan.svg';
+
+  // Home — images (placeholder catalog content from Figma)
+  static const String avatar = '$_images/avatar.png';
+  static const String productElegantArmchair =
+      '$_images/product_elegant_armchair.png';
+  static const String productB2LoungeChair =
+      '$_images/product_b2_lounge_chair.png';
+  static const String productSolaceChair = '$_images/product_solace_chair.png';
+  static const String collectionDuploHighChair =
+      '$_images/collection_duplo_high_chair.png';
+  static const String collectionB2LoungeChair =
+      '$_images/collection_b2_lounge_chair.png';
+
+  // Onboarding
+  static const String deviceFrame = '$_images/onboarding_device_frame.png';
+  static const String deviceIsland = '$_svgs/device_island.svg';
+  static const String onboardingSheet = '$_svgs/onboarding_sheet.svg';
+  static const String onboardingFavoritesScreen =
+      '$_images/onboarding_favorites_screen.png';
+  static const String onboardingExploreScreen =
+      '$_images/onboarding_explore_screen.png';
+  static const String onboardingAssistantScreen =
+      '$_images/onboarding_assistant_screen.png';
+}

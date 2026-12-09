@@ -1,0 +1,8 @@
+abstract final class AppRoutes {
+  static const String splash = '/';
+  static const String onboarding = '/onboarding';
+  static const String createAccount = '/create-account';
+  static const String verification = '/verification';
+  static const String home = '/home';
+  static const String search = '/search';
+}

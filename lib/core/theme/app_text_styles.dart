@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import 'app_colors.dart';
+
+/// Text styles taken from Figma.
+///
+/// Figma line height (px) is converted to Flutter's multiplier:
+/// `height = lineHeightPx / fontSizePx`.
+abstract final class AppTextStyles {
+  static const String fontFamily = 'Poppins';
+
+  /// Poppins Medium 40 / 51, tracking -0.8, uppercase (splash brand title).
+  static TextStyle get brandTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 40.sp,
+    height: 51 / 40,
+    letterSpacing: -0.8.sp,
+    color: AppColors.primary,
+  );
+
+  /// Poppins SemiBold 34 / 51 (onboarding headline).
+  static TextStyle get headlineLarge => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 34.sp,
+    height: 51 / 34,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 16 / 25 (body copy, text links).
+  static TextStyle get bodyLarge => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 25 / 16,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Medium 22 / 1.3 (form screen title).
+  static TextStyle get titleLarge => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 22.sp,
+    height: 1.3,
+    color: AppColors.heading,
+  );
+
+  /// Poppins Regular 14 / 1.8, secondary color (screen subtitle).
+  static TextStyle get subtitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.8,
+    color: AppColors.textSecondary,
+  );
+
+  /// Poppins Medium 16 / 1.4 (form field label).
+  static TextStyle get fieldLabel => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 1.4,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 14 / 1.4 (input text; hint uses [inputHint]).
+  static TextStyle get input => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.4,
+    color: AppColors.primary,
+  );
+
+  static TextStyle get inputHint =>
+      input.copyWith(color: AppColors.textSecondary);
+
+  /// Poppins SemiBold 14 / 1.099, tracking 0.07 ("Or continue with").
+  static TextStyle get dividerLabel => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 14.sp,
+    height: 1.099,
+    letterSpacing: 0.07.sp,
+    color: AppColors.textSecondary,
+  );
+
+  /// Poppins Regular 16 / 1.3 (outlined/social button label).
+  static TextStyle get buttonSecondary => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.3,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Medium 20 / 26, tracking 0.1 (centered header title).
+  static TextStyle get appBarTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 20.sp,
+    height: 26 / 20,
+    letterSpacing: 0.1.sp,
+    color: AppColors.primary,
+  );
+
+  /// Poppins SemiBold 26 / 1.2 (section headline, e.g. "Verification Code").
+  static TextStyle get headlineMedium => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 26.sp,
+    height: 1.2,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 16 / 1.4, secondary color (supporting copy).
+  static TextStyle get bodySecondary => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.4,
+    color: AppColors.textSecondary,
+  );
+
+  /// Poppins Medium 16 / 1.4, black (inline action, e.g. "Resend").
+  static TextStyle get link => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 1.4,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 24 / 1.3 (one-time-code digit).
+  static TextStyle get otpDigit => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 24.sp,
+    height: 1.3,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Medium 34 / 1.2 (home headline).
+  static TextStyle get displayMedium => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 34.sp,
+    height: 1.2,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Medium 22 / 1.2 (text category chip, e.g. "All").
+  static TextStyle get chipLabel => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 22.sp,
+    height: 1.2,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 16 / 24 (product name).
+  static TextStyle get productName => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 24 / 16,
+    color: AppColors.primary,
+  );
+
+  /// Poppins SemiBold 18, normal line height (price, section title).
+  static TextStyle get price => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 18.sp,
+    color: AppColors.primary,
+  );
+
+  static TextStyle get sectionTitle => price;
+
+  /// Poppins Regular 16, normal line height ("See All").
+  static TextStyle get textAction => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Medium 16 / 24, tracking 0.08 (form/sheet section label).
+  static TextStyle get sectionLabel => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 24 / 16,
+    letterSpacing: 0.08.sp,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 16 / 1.2, tracking 0.08 (filter tag).
+  static TextStyle get tag => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.2,
+    letterSpacing: 0.08.sp,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Medium 16 / 1.2 (slider value label, e.g. "$100").
+  static TextStyle get valueLabel => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 1.2,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 16 / 24, tracking 0.08, error color ("Clear All").
+  static TextStyle get destructiveAction => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 24 / 16,
+    letterSpacing: 0.08.sp,
+    color: AppColors.error,
+  );
+
+  /// Poppins Regular 16 / 25 (search input; hint uses [searchHint]).
+  static TextStyle get searchInput => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 25 / 16,
+    color: AppColors.primary,
+  );
+
+  static TextStyle get searchHint =>
+      searchInput.copyWith(color: AppColors.textSecondary);
+
+  /// Poppins Medium 16 / 1.55 (list section header, e.g. "Recent Search").
+  static TextStyle get listHeader => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 1.55,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 14 / 1.55 (list row text).
+  static TextStyle get listItem => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.55,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 12 / 1.55 (small inline action, e.g. "Remove all").
+  static TextStyle get captionAction => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 12.sp,
+    height: 1.55,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 16 / 1.55 (list footer link).
+  static TextStyle get listLink => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 16.sp,
+    height: 1.55,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Medium 18 / 1.2 (primary button label).
+  static TextStyle get button => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 18.sp,
+    height: 1.2,
+    color: AppColors.onPrimary,
+  );
+}
