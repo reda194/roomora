@@ -15,6 +15,8 @@ import 'package:roomora/features/cart/presentation/cubit/cart_cubit.dart';
 import 'package:roomora/features/cart/presentation/screens/cart_screen.dart';
 import 'package:roomora/features/home/presentation/models/home_catalog.dart';
 import 'package:roomora/features/home/presentation/screens/home_screen.dart';
+import 'package:roomora/features/profile/presentation/cubit/user_profile_cubit.dart';
+import 'package:roomora/features/profile/presentation/screens/personal_info_screen.dart';
 import 'package:roomora/features/profile/presentation/screens/profile_screen.dart';
 import 'package:roomora/features/search/presentation/cubit/search_history_cubit.dart';
 
@@ -38,6 +40,10 @@ Future<GoRouter> _pumpApp(
       ),
       GoRoute(path: AppRoutes.cart, builder: (_, __) => const CartScreen()),
       GoRoute(
+        path: AppRoutes.personalInfo,
+        builder: (_, __) => const PersonalInfoScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.createAccount,
         builder: (_, __) => const CreateAccountScreen(),
       ),
@@ -48,6 +54,7 @@ Future<GoRouter> _pumpApp(
     MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => SearchHistoryCubit()),
+        BlocProvider(create: (_) => UserProfileCubit()),
         BlocProvider(
           create: (_) => CartCubit.withProducts(HomeCatalog.cartSeed),
         ),
@@ -91,7 +98,10 @@ void main() {
 
     final avatar = r(find.byType(ClipOval));
     expect(avatar, const Rect.fromLTWH(24, 135, 60, 60));
-    expect(r(find.text(ProfileScreen.userName)).left, closeTo(96, 0.5));
+    expect(
+      r(find.text(UserProfile.placeholder.fullName)).left,
+      closeTo(96, 0.5),
+    );
 
     expect(r(find.text('Account settings')).top, closeTo(219, 1.5));
     expect(r(find.text('Other')).top, closeTo(601, 1.5));

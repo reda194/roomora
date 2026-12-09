@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
+import '../cubit/user_profile_cubit.dart';
 
 /// Figma: Profile (1:9518) — frame 428x926.
 ///
@@ -20,10 +22,6 @@ import '../../../../core/widgets/top_aligned_box.dart';
 /// selected. Content scrolls under the bar.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
-
-  /// Placeholder account (Figma) until a session/user model exists.
-  static const String userName = 'Arlene McCoy';
-  static const String userEmail = 'arlenemc24@gmail.com';
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +46,7 @@ class ProfileScreen extends StatelessWidget {
         iconSize: 22,
         label: 'Personal Information',
         iconOffset: const Offset(9, 9),
-        onTap: todo,
+        onTap: () => context.push(AppRoutes.personalInfo),
       ),
       _MenuItem(
         icon: AppAssets.menuOrder,
@@ -260,26 +258,28 @@ class _UserSummary extends StatelessWidget {
         ),
         SizedBox(width: 12.w),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                ProfileScreen.userName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.fieldLabel,
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                ProfileScreen.userEmail,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.listItem.copyWith(
-                  color: AppColors.textSecondary,
+          child: BlocBuilder<UserProfileCubit, UserProfile>(
+            builder: (context, user) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  user.fullName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.fieldLabel,
                 ),
-              ),
-            ],
+                SizedBox(height: 4.h),
+                Text(
+                  user.email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.listItem.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
