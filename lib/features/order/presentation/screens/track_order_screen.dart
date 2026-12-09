@@ -14,6 +14,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../home/presentation/widgets/framed_image.dart';
+import '../courier_contact.dart';
 import '../cubit/orders_cubit.dart';
 import '../models/order_tracking.dart';
 
@@ -103,6 +104,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 tracking: tracking,
                 bottomInset: bottomInset,
                 onBackToHome: () => context.go(AppRoutes.home),
+                onChat: () => context.push(AppRoutes.courierChat, extra: order),
+                onCall: () => CourierContact.call(context),
               ),
             ),
           ],
@@ -148,7 +151,12 @@ class _Sheet extends StatelessWidget {
     required this.tracking,
     required this.bottomInset,
     required this.onBackToHome,
+    required this.onChat,
+    required this.onCall,
   });
+
+  final VoidCallback onChat;
+  final VoidCallback onCall;
 
   final OrderTracking tracking;
   final double bottomInset;
@@ -178,7 +186,11 @@ class _Sheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _CourierRow(tracking: tracking),
+                  _CourierRow(
+                    tracking: tracking,
+                    onChat: onChat,
+                    onCall: onCall,
+                  ),
                   SizedBox(height: 16.37.h), // courier end 488.6 → 505
                   Text(
                     'Progress of your Order',
@@ -205,9 +217,15 @@ class _Sheet extends StatelessWidget {
 
 /// Figma "Shipment": 53px photo, name + role, then chat / call buttons.
 class _CourierRow extends StatelessWidget {
-  const _CourierRow({required this.tracking});
+  const _CourierRow({
+    required this.tracking,
+    required this.onChat,
+    required this.onCall,
+  });
 
   final OrderTracking tracking;
+  final VoidCallback onChat;
+  final VoidCallback onCall;
 
   @override
   Widget build(BuildContext context) {
@@ -247,16 +265,14 @@ class _CourierRow extends StatelessWidget {
             // The chat glyph sits ~0.5px up-left of centre in Figma.
             nudge: Offset(-0.51.w, -0.51.w),
             label: 'Message ${tracking.courierName}',
-            // TODO: open the courier chat once it is designed.
-            onTap: () {},
+            onTap: onChat,
           ),
           SizedBox(width: 8.86.w),
           _ContactButton(
             icon: AppAssets.trackPhone,
             iconSize: 22.16.w,
             label: 'Call ${tracking.courierName}',
-            // TODO: start a call to the courier.
-            onTap: () {},
+            onTap: onCall,
           ),
         ],
       ),

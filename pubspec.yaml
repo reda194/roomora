@@ -39,6 +39,7 @@ dependencies:
   go_router: ^17.2.3
   flutter_svg: ^2.3.0
   flutter_screenutil: ^5.9.3
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

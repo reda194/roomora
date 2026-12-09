@@ -24,6 +24,7 @@ import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/splash/presentation/cubit/splash_cubit.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/order/presentation/cubit/orders_cubit.dart';
+import '../../features/order/presentation/screens/courier_chat_screen.dart';
 import '../../features/order/presentation/screens/order_details_screen.dart';
 import '../../features/order/presentation/screens/track_order_screen.dart';
 import '../../features/address/presentation/screens/add_address_screen.dart';
@@ -151,6 +152,14 @@ final GoRouter appRouter = GoRouter(
           state.extra is PlacedOrder ? null : AppRoutes.orderHistory,
       builder: (context, state) =>
           OrderDetailsScreen(order: state.extra! as PlacedOrder),
+    ),
+    GoRoute(
+      path: AppRoutes.courierChat,
+      // `extra` = the PlacedOrder whose courier to chat with.
+      redirect: (context, state) =>
+          state.extra is PlacedOrder ? null : AppRoutes.orderHistory,
+      builder: (context, state) =>
+          CourierChatScreen(order: state.extra! as PlacedOrder),
     ),
     GoRoute(
       path: AppRoutes.trackOrder,
