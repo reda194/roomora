@@ -185,4 +185,13 @@ abstract final class HomeCatalog {
         if (kinds.isEmpty || kinds.contains(p.category)) p,
     ];
   }
+
+  /// Looks a product up by id (e.g. restoring a saved cart); `null` if it
+  /// is no longer in the catalog.
+  static Product? byId(String id) {
+    for (final p in all) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
 }

@@ -6,9 +6,14 @@ import '../models/shipping_address.dart';
 /// exists; seeded with the Figma sample addresses.
 class AddressBookCubit extends Cubit<List<ShippingAddress>> {
   AddressBookCubit([List<ShippingAddress> initial = ShippingAddress.samples])
-    : super(List.unmodifiable(initial));
+    : _seq = initial.fold(0, (n, a) {
+        final v = int.tryParse(a.id.split('-').last) ?? 0;
+        return v > n ? v : n;
+      }),
+      super(List.unmodifiable(initial));
 
-  int _seq = 0;
+  /// Continues numbering after restored addresses ("address-N").
+  int _seq;
 
   /// Removes every saved address (account deletion).
   void clear() => emit(const []);

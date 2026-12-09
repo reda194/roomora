@@ -98,11 +98,18 @@ class OrdersCubit extends Cubit<List<PlacedOrder>> {
     List<PlacedOrder> initial = const [],
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now,
+       // Continue numbering after restored orders ("order-N").
+       _seq = initial.fold(0, (n, o) => _max(n, o.id)),
        super(List.unmodifiable(initial));
+
+  static int _max(int n, String id) {
+    final v = int.tryParse(id.split('-').last) ?? 0;
+    return v > n ? v : n;
+  }
 
   final DateTime Function() clock;
 
-  int _seq = 0;
+  int _seq;
 
   List<PlacedOrder> withStatus(OrderStatus status) {
     final now = clock();

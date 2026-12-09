@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'app_persistence.dart';
 import 'features/profile/presentation/cubit/notification_prefs_cubit.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/favorites/presentation/cubit/favorites_cubit.dart';
@@ -18,7 +19,10 @@ import 'features/search/presentation/cubit/search_history_cubit.dart';
 import 'features/settings/presentation/cubit/language_cubit.dart';
 
 class RoomoraApp extends StatelessWidget {
-  const RoomoraApp({super.key});
+  const RoomoraApp({super.key, this.persistence});
+
+  /// Saved app state; `null` = start from the Figma defaults, save nothing.
+  final AppPersistence? persistence;
 
   /// Figma frame size; every .w/.h/.sp value scales from this.
   static const Size designSize = Size(428, 926);
@@ -30,26 +34,7 @@ class RoomoraApp extends StatelessWidget {
       minTextAdapt: true,
       // App-scoped state shared across routes.
       builder: (context, _) => MultiBlocProvider(
-        providers: [
-          BlocProvider(create: (_) => SearchHistoryCubit()),
-          // Placeholder user (Figma) until accounts are backed by an API.
-          BlocProvider(create: (_) => UserProfileCubit()),
-          BlocProvider(create: (_) => SecuritySettingsCubit()),
-          BlocProvider(create: (_) => LanguageCubit()),
-          BlocProvider(create: (_) => OrdersCubit()),
-          BlocProvider(create: (_) => AddressBookCubit()),
-          BlocProvider(create: (_) => AuthCubit()),
-          BlocProvider(create: (_) => NotificationPrefsCubit()),
-          BlocProvider(create: (_) => CourierChatCubit()),
-          // Placeholder: starts with the six Figma favorites.
-          BlocProvider(
-            create: (_) => FavoritesCubit(HomeCatalog.favoritesSeed),
-          ),
-          // Placeholder: starts with the six Figma cart items.
-          BlocProvider(
-            create: (_) => CartCubit.withProducts(HomeCatalog.cartSeed),
-          ),
-        ],
+        providers: _providers(persistence),
         child: MaterialApp.router(
           title: 'Roomora',
           debugShowCheckedModeBanner: false,
@@ -59,4 +44,43 @@ class RoomoraApp extends StatelessWidget {
       ),
     );
   }
+
+  /// App-scoped state shared across routes: restored from [p] when given,
+  /// otherwise the Figma placeholders (first user, six cart items, six
+  /// favorites, two addresses).
+  static List<BlocProvider> _providers(AppPersistence? p) => [
+    BlocProvider<SearchHistoryCubit>(
+      create: (_) => p?.createSearchHistory() ?? SearchHistoryCubit(),
+    ),
+    BlocProvider<UserProfileCubit>(
+      create: (_) => p?.createUserProfile() ?? UserProfileCubit(),
+    ),
+    BlocProvider<SecuritySettingsCubit>(
+      create: (_) => p?.createSecuritySettings() ?? SecuritySettingsCubit(),
+    ),
+    BlocProvider<LanguageCubit>(
+      create: (_) => p?.createLanguage() ?? LanguageCubit(),
+    ),
+    BlocProvider<OrdersCubit>(
+      create: (_) => p?.createOrders() ?? OrdersCubit(),
+    ),
+    BlocProvider<AddressBookCubit>(
+      create: (_) => p?.createAddressBook() ?? AddressBookCubit(),
+    ),
+    BlocProvider<AuthCubit>(create: (_) => p?.createAuth() ?? AuthCubit()),
+    BlocProvider<NotificationPrefsCubit>(
+      create: (_) => p?.createNotificationPrefs() ?? NotificationPrefsCubit(),
+    ),
+    BlocProvider<CourierChatCubit>(
+      create: (_) => p?.createCourierChat() ?? CourierChatCubit(),
+    ),
+    BlocProvider<FavoritesCubit>(
+      create: (_) =>
+          p?.createFavorites() ?? FavoritesCubit(HomeCatalog.favoritesSeed),
+    ),
+    BlocProvider<CartCubit>(
+      create: (_) =>
+          p?.createCart() ?? CartCubit.withProducts(HomeCatalog.cartSeed),
+    ),
+  ];
 }
