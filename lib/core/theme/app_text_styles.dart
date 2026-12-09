@@ -558,4 +558,94 @@ abstract final class AppTextStyles {
     height: 1.3,
     color: AppColors.primary,
   );
+
+  /// AI Roomora: "Buy Furniture Smarter with AI" (Medium 24/36).
+  static TextStyle get aiTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 24.sp,
+    height: 36 / 24,
+    color: AppColors.primary,
+  );
+
+  /// AI Roomora: intro copy (Medium 16/25, #696969).
+  static TextStyle get aiSubtitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 25 / 16,
+    color: const Color(0xFF696969),
+  );
+
+  /// AI chat: "👋 Hi, Arlene!" (Medium 16/24).
+  static TextStyle get aiGreeting => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 24 / 16,
+    color: AppColors.primary,
+  );
+
+  /// AI chat: "Say anything..." (SemiBold 24/36).
+  static TextStyle get aiHeadline => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 24.sp,
+    height: 36 / 24,
+    color: AppColors.primary,
+  );
+
+  /// AI chat: "Quick Actions" and answer headlines (SemiBold 18/27).
+  static TextStyle get aiSection => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 18.sp,
+    height: 27 / 18,
+    color: AppColors.primary,
+  );
+
+  /// AI quick action title (Medium 16/24).
+  static TextStyle get aiActionTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 24 / 16,
+    color: AppColors.primary,
+  );
+
+  /// AI quick action description (Regular 12/19, 40%).
+  static TextStyle get aiActionBody => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 12.sp,
+    height: 19 / 12,
+    color: AppColors.textSecondary,
+  );
+
+  /// AI prompt input text (Medium 16/24).
+  static TextStyle get aiPrompt => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 24 / 16,
+    color: AppColors.primary,
+  );
+
+  /// Voice: "AI Roomora is Listening..." (Figma Inter 15/22 @80%).
+  static TextStyle get aiListening => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 15.sp,
+    height: 22 / 15,
+    color: const Color(0xCC000000),
+  );
+
+  /// Voice transcript (Figma Bold 28/42; Manrope for the live phrase).
+  static TextStyle get aiVoice => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w700,
+    fontSize: 28.sp,
+    height: 42 / 28,
+    color: AppColors.primary,
+  );
 }

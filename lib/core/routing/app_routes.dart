@@ -22,5 +22,8 @@ abstract final class AppRoutes {
   static const String orderDetails = '/orders/details';
   static const String courierChat = '/orders/chat';
   static const String favorites = '/favorites';
+  static const String ai = '/ai';
+  static const String aiChat = '/ai/chat';
+  static const String aiVoice = '/ai/voice';
   static const String addAddress = '/address/new';
 }

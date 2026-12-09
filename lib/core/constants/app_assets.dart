@@ -161,4 +161,13 @@ abstract final class AppAssets {
       '$_images/grid_d4_lounge_arm_wood.png';
   static const String gridSolaceChairClassic =
       '$_images/grid_solace_chair_classic.png';
+
+  // AI Roomora (1:7730, 1:11167, 1:11216, 1:11394, 1:11498)
+  /// Figma "AnimatedCircle" render (4x); its corners are the #ECE8E5 bg.
+  static const String aiBurst = '$_images/ai_burst.png';
+  static const String aiLogo = '$_svgs/ai_logo.svg';
+  static const String aiAttach = '$_svgs/ai_attach.svg';
+  static const String aiMic = '$_svgs/ai_mic.svg';
+  static const String aiAttachmentRemove = '$_svgs/ai_attachment_remove.svg';
+  static const String aiSparkle = '$_svgs/ai_sparkle.svg';
 }

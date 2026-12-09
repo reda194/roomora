@@ -51,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onCategorySelected(Category category) {
     if (category.isAction) {
-      // TODO: open the AI assistant.
+      context.push(AppRoutes.ai);
       return;
     }
     // Tapping "All" while it is already selected opens the Filter sheet.
