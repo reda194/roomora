@@ -409,6 +409,24 @@ abstract final class AppTextStyles {
     color: AppColors.primary,
   );
 
+  /// Poppins Medium 14 / 1.3 (payment method title, list action).
+  static TextStyle get methodTitle => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 14.sp,
+    height: 1.3,
+    color: AppColors.primary,
+  );
+
+  /// Poppins Regular 14 / 1.2, secondary (masked account detail).
+  static TextStyle get methodDetail => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 14.sp,
+    height: 1.2,
+    color: AppColors.textSecondary,
+  );
+
   /// Poppins Medium 18 / 1.2 (primary button label).
   static TextStyle get button => TextStyle(
     fontFamily: fontFamily,

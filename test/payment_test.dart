@@ -14,6 +14,7 @@ import 'package:roomora/features/home/presentation/models/home_catalog.dart';
 import 'package:roomora/features/home/presentation/models/home_models.dart';
 import 'package:roomora/features/payment/presentation/models/payment_card.dart';
 import 'package:roomora/features/payment/presentation/screens/payment_method_screen.dart';
+import 'package:roomora/features/payment/presentation/widgets/payment_method_sheet.dart';
 
 import 'helpers/fonts.dart';
 
@@ -147,7 +148,7 @@ void main() {
     expect(button().onPressed, isNull);
   });
 
-  testWidgets('Checkout opens Payment from both the field and the button', (
+  testWidgets('Checkout → sheet → "Add Payment Method" opens the card form', (
     tester,
   ) async {
     _setFigmaView(tester);
@@ -181,16 +182,20 @@ void main() {
     await tester.pump();
     await tester.tap(find.bySemanticsLabel('Select Payment method'));
     await tester.pumpAndSettle();
+    expect(find.byType(PaymentMethodSheet), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Add Payment Method'));
+    await tester.pumpAndSettle();
     final screen = tester.widget<PaymentMethodScreen>(
       find.byType(PaymentMethodScreen),
     );
     expect(screen.order?.quantity, 2); // order is passed along
 
+    // Checkout's own button opens the same sheet.
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Checkout'));
     await tester.pumpAndSettle();
-    expect(find.byType(PaymentMethodScreen), findsOneWidget);
+    expect(find.byType(PaymentMethodSheet), findsOneWidget);
   });
 
   testWidgets('Payment empty & filled states match goldens', (tester) async {

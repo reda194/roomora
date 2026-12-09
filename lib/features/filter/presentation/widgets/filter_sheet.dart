@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -7,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../models/filter_criteria.dart';
 import 'price_range_slider.dart';
@@ -17,76 +16,13 @@ Future<FilterCriteria?> showFilterSheet(
   BuildContext context, {
   FilterCriteria initial = const FilterCriteria(),
 }) {
-  return showGeneralDialog<FilterCriteria>(
+  // Figma "Bg" (1:8443): black@24% over a background blur (CSS blur 10px).
+  return showAppSheet<FilterCriteria>(
     context: context,
-    barrierDismissible: true,
     barrierLabel: 'Close filter',
-    barrierColor: Colors.transparent, // scrim + blur drawn below
-    transitionDuration: const Duration(milliseconds: 300),
-    pageBuilder: (context, animation, _) =>
-        _FilterOverlay(animation: animation, initial: initial),
+    blurSigma: 10,
+    builder: (_) => FilterSheet(initial: initial),
   );
-}
-
-/// Figma "Bg" (1:8443): black@24% over a background blur (CSS blur 10px),
-/// with the sheet sliding up from the bottom.
-class _FilterOverlay extends StatelessWidget {
-  const _FilterOverlay({required this.animation, required this.initial});
-
-  final Animation<double> animation;
-  final FilterCriteria initial;
-
-  @override
-  Widget build(BuildContext context) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: AnimatedBuilder(
-              animation: curved,
-              builder: (context, _) => BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: 10 * curved.value,
-                  sigmaY: 10 * curved.value,
-                ),
-                child: ColoredBox(
-                  color: AppColors.scrim.withValues(
-                    alpha: AppColors.scrim.a * curved.value,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0, 1),
-              end: Offset.zero,
-            ).animate(curved),
-            // Never taller than the screen below the status bar; the sheet
-            // scrolls if its content doesn't fit (landscape, large text).
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight:
-                    MediaQuery.sizeOf(context).height -
-                    MediaQuery.paddingOf(context).top -
-                    24,
-              ),
-              child: FilterSheet(initial: initial),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// Figma: Filter (1:8298) sheet — white, top radius 24, 24px side insets.

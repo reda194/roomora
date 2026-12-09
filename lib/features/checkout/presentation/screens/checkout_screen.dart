@@ -15,6 +15,7 @@ import '../../../../core/widgets/summary_row.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../home/presentation/models/home_models.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
+import '../../../payment/presentation/widgets/payment_method_sheet.dart';
 import '../models/checkout_order.dart';
 
 /// Figma: Checkout (1:8723) — frame 428x926.
@@ -52,10 +53,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _editAddress() {}
   void _selectVoucher() {}
 
-  /// Card details are entered on the Payment Method screen (Figma 1:8984).
-  void _selectPayment() => context.push(AppRoutes.payment, extra: _order);
+  /// Opens the Payment Method sheet (Figma 1:8821): pay with a saved method
+  /// → Order Successful; "Add Payment Method" → the card form (1:8984).
+  Future<void> _selectPayment() async {
+    final result = await showPaymentMethodSheet(context);
+    if (!mounted || result == null) return;
+    switch (result) {
+      case PayWithSaved():
+        // TODO: charge result.method via the payments API before confirming.
+        // `go` replaces the checkout flow so back can't re-submit the order.
+        context.go(AppRoutes.orderSuccess, extra: _order);
+      case AddNewPaymentMethod():
+        context.push(AppRoutes.payment, extra: _order);
+    }
+  }
 
-  /// No payment method is chosen yet, so Checkout continues to payment.
+  /// Checkout needs a payment method, so it opens the same sheet.
   void _checkout() => _selectPayment();
 
   @override

@@ -44,6 +44,13 @@ abstract final class AppAssets {
   static const String productOxEyesChair = '$_images/product_ox_eyes_chair.png';
   static const String productOxDuploHigh = '$_images/product_ox_duplo_high.png';
 
+  // Payment method sheet
+  static const String paymentPaypal = '$_svgs/payment_paypal.svg';
+  static const String paymentMastercard = '$_svgs/payment_mastercard.svg';
+  static const String checkboxChecked = '$_svgs/checkbox_checked.svg';
+  static const String addCircleBg = '$_svgs/add_circle_bg.svg';
+  static const String addCircle = '$_svgs/add_circle.svg';
+
   // Order success
   static const String confetti = '$_svgs/confetti.svg';
   static const String successBadge = '$_svgs/success_badge.svg';
