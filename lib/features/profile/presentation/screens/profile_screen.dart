@@ -68,7 +68,7 @@ class ProfileScreen extends StatelessWidget {
         iconSize: 21,
         label: 'Password & Security',
         iconOffset: const Offset(9, 10),
-        onTap: todo,
+        onTap: () => context.push(AppRoutes.passwordSecurity),
       ),
       _MenuItem(
         icon: AppAssets.menuBell,

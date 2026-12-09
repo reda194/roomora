@@ -427,6 +427,15 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
+  /// Medium 16 / 25 (segmented tab label; Figma uses Urbanist).
+  static TextStyle get tabLabel => TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w500,
+    fontSize: 16.sp,
+    height: 25 / 16,
+    color: AppColors.primary,
+  );
+
   /// Poppins Medium 18 / 1.2 (primary button label).
   static TextStyle get button => TextStyle(
     fontFamily: fontFamily,
