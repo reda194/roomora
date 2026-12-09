@@ -75,6 +75,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openCart() => context.push(AppRoutes.cart);
 
+  void _openProfile() => context.push(AppRoutes.profile);
+
   /// Card basket button: adds to the cart. Figma shows no feedback, so a
   /// brief snackbar confirms it (with a shortcut to the cart).
   void _addToCart(Product product) {
@@ -127,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       TopAlignedBox(
                         minHeight: 94.h, // header 60 → headline 154
                         child: HomeHeader(
-                          onProfilePressed: _todo,
+                          onProfilePressed: _openProfile,
                           onNotificationsPressed: _todo,
                           onBasketPressed: _openCart,
                         ),
@@ -209,8 +211,18 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Center(
                 child: AppBottomNavBar(
                   currentTab: AppTab.home,
-                  onTabSelected: (tab) =>
-                      tab == AppTab.bag ? _openCart() : _todo(),
+                  onTabSelected: (tab) {
+                    switch (tab) {
+                      case AppTab.home:
+                        break; // already here
+                      case AppTab.bag:
+                        _openCart();
+                      case AppTab.profile:
+                        _openProfile();
+                      case AppTab.favorites:
+                        _todo();
+                    }
+                  },
                   onScanPressed: _todo,
                 ),
               ),

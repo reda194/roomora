@@ -51,6 +51,20 @@ abstract final class AppAssets {
   static const String addCircleBg = '$_svgs/add_circle_bg.svg';
   static const String addCircle = '$_svgs/add_circle.svg';
 
+  // Profile
+  static const String profileAvatar = '$_images/profile_avatar.png';
+  static const String menuUser = '$_svgs/menu_user.svg';
+  static const String menuOrder = '$_svgs/menu_order.svg';
+  static const String menuWishlist = '$_svgs/menu_wishlist.svg';
+  static const String menuLock = '$_svgs/menu_lock.svg';
+  static const String menuBell = '$_svgs/menu_bell.svg';
+  static const String menuChat = '$_svgs/menu_chat.svg';
+  static const String menuInfo = '$_svgs/menu_info.svg';
+  static const String menuSettings = '$_svgs/menu_settings.svg';
+  static const String menuSignOut = '$_svgs/menu_sign_out.svg';
+  static const String chevronRight = '$_svgs/chevron_right.svg';
+  static const String dividerSubtle = '$_svgs/divider_subtle.svg';
+
   // Order success
   static const String confetti = '$_svgs/confetti.svg';
   static const String successBadge = '$_svgs/success_badge.svg';
