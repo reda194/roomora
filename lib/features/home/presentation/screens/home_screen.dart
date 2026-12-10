@@ -20,6 +20,7 @@ import '../widgets/category_chips.dart';
 import '../widgets/collection_card.dart';
 import '../widgets/featured_product_card.dart';
 import '../widgets/home_header.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 
 /// Figma: Home (1:7575) — frame 428x926.
 ///
@@ -145,99 +146,104 @@ class _HomeScreenState extends State<HomeScreen> {
           // when the content is shorter than the viewport.
           fit: StackFit.expand,
           children: [
-            SafeArea(
-              bottom: false,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  top: 13.h, // avatar top 60 = status bar 47 + 13
-                  bottom: navBottom + AppBottomNavBar.barHeight + 16.h,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _inset(
-                      TopAlignedBox(
-                        minHeight: 94.h, // header 60 → headline 154
-                        child: HomeHeader(
-                          onProfilePressed: _openProfile,
-                          onNotificationsPressed: () =>
-                              context.push(AppRoutes.notifications),
-                          onBasketPressed: _openCart,
+            GlassAppBarOverlay(
+              top: 13.h, // avatar top 60 = status bar 47 + 13
+              appBar: HomeHeader(
+                onProfilePressed: _openProfile,
+                onNotificationsPressed: () =>
+                    context.push(AppRoutes.notifications),
+                onBasketPressed: _openCart,
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    top: 13.h, // avatar top 60 = status bar 47 + 13
+                    bottom: navBottom + AppBottomNavBar.barHeight + 16.h,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _inset(
+                        TopAlignedBox(
+                          minHeight: 94.h, // header 60 → headline 154
+                          child: HomeHeader.slot,
                         ),
                       ),
-                    ),
-                    _inset(
-                      TopAlignedBox(
-                        minHeight: 104.h, // headline 154 → categories 258
-                        // Tapping the headline opens Search (no search
-                        // button exists in the Figma Home design).
-                        child: Semantics(
-                          button: true,
-                          hint: 'Opens search',
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => context.push(AppRoutes.search),
-                            child: Text(
-                              'Create Your\nPerfect Home Vibe',
-                              style: AppTextStyles.displayMedium,
+                      _inset(
+                        TopAlignedBox(
+                          minHeight: 104.h, // headline 154 → categories 258
+                          // Tapping the headline opens Search (no search
+                          // button exists in the Figma Home design).
+                          child: Semantics(
+                            button: true,
+                            hint: 'Opens search',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => context.push(AppRoutes.search),
+                              child: Text(
+                                'Create Your\nPerfect Home Vibe',
+                                style: AppTextStyles.displayMedium,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    CategoryChips(
-                      categories: HomeCatalog.categories,
-                      selected: _category,
-                      onSelected: _onCategorySelected,
-                    ),
-                    SizedBox(height: 16.h), // categories end 325 → cards 341
-                    SizedBox(
-                      height: FeaturedProductCard.designHeight.w,
-                      child: PageView.builder(
-                        controller: _carousel,
-                        clipBehavior: Clip.none,
-                        itemCount: HomeCatalog.featured.length,
-                        itemBuilder: (context, i) => Center(
-                          child: FeaturedProductCard(
-                            product: HomeCatalog.featured[i],
-                            onAddToBasket: () =>
-                                _addToCart(HomeCatalog.featured[i]),
-                            onTap: () => _openProduct(HomeCatalog.featured[i]),
-                          ),
-                        ),
+                      CategoryChips(
+                        categories: HomeCatalog.categories,
+                        selected: _category,
+                        onSelected: _onCategorySelected,
                       ),
-                    ),
-                    SizedBox(height: 69.h), // cards end 660 → section 729
-                    _inset(
-                      TopAlignedBox(
-                        minHeight: 36.h, // section 729 → list 765
-                        child: _SectionHeader(
-                          title: 'New collections',
-                          onSeeAll: () => context.push(
-                            AppRoutes.products,
-                            extra: ProductListArgs(
-                              title: 'All products',
-                              products: HomeCatalog.all,
+                      SizedBox(height: 16.h), // categories end 325 → cards 341
+                      SizedBox(
+                        height: FeaturedProductCard.designHeight.w,
+                        child: PageView.builder(
+                          controller: _carousel,
+                          clipBehavior: Clip.none,
+                          itemCount: HomeCatalog.featured.length,
+                          itemBuilder: (context, i) => Center(
+                            child: FeaturedProductCard(
+                              product: HomeCatalog.featured[i],
+                              onAddToBasket: () =>
+                                  _addToCart(HomeCatalog.featured[i]),
+                              onTap: () =>
+                                  _openProduct(HomeCatalog.featured[i]),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      height: CollectionCard.height,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: EdgeInsets.symmetric(horizontal: 24.w),
-                        itemCount: HomeCatalog.newCollections.length,
-                        separatorBuilder: (_, __) => SizedBox(width: 10.w),
-                        itemBuilder: (context, i) => CollectionCard(
-                          product: HomeCatalog.newCollections[i],
-                          onTap: () =>
-                              _openProduct(HomeCatalog.newCollections[i]),
+                      SizedBox(height: 69.h), // cards end 660 → section 729
+                      _inset(
+                        TopAlignedBox(
+                          minHeight: 36.h, // section 729 → list 765
+                          child: _SectionHeader(
+                            title: 'New collections',
+                            onSeeAll: () => context.push(
+                              AppRoutes.products,
+                              extra: ProductListArgs(
+                                title: 'All products',
+                                products: HomeCatalog.all,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      SizedBox(
+                        height: CollectionCard.height,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.symmetric(horizontal: 24.w),
+                          itemCount: HomeCatalog.newCollections.length,
+                          separatorBuilder: (_, __) => SizedBox(width: 10.w),
+                          itemBuilder: (context, i) => CollectionCard(
+                            product: HomeCatalog.newCollections[i],
+                            onTap: () =>
+                                _openProduct(HomeCatalog.newCollections[i]),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

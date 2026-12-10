@@ -1,17 +1,16 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_assets.dart';
 import '../theme/app_colors.dart';
+import 'glass_surface.dart';
 
 /// Tabs of the main bottom navigation, left → right (Scan is separate).
 enum AppTab { home, bag, favorites, profile }
 
-/// Figma: "Bottom navigation bar" (Home, 1:7709) — floating frosted pill,
-/// 388 wide, 8 padding, radius 80, white@40% with a 22px backdrop blur.
+/// Figma: "Bottom navigation bar" (Home, 1:7709) — floating glass pill,
+/// 388 wide, 8 padding, radius 80, drawn in the shared liquid glass.
 /// Four 56px circular items (selected = white, others = black@6%) and an
 /// 80px Scan button centered and raised 25.5px above the bar.
 class AppBottomNavBar extends StatelessWidget {
@@ -42,7 +41,8 @@ class AppBottomNavBar extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         children: [
           _Glass(
-            borderRadius: BorderRadius.circular(80.r),
+            // Figma radius 80 > half the height: a full capsule.
+            borderRadius: BorderRadius.circular(barHeight / 2),
             child: Container(
               width: 388.w,
               height: barHeight,
@@ -112,7 +112,7 @@ class _ScanButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
         child: _Glass(
-          borderRadius: BorderRadius.circular(40.r),
+          borderRadius: BorderRadius.circular(40.w),
           child: Container(
             width: 80.w,
             height: 80.w,
@@ -130,7 +130,8 @@ class _ScanButton extends StatelessWidget {
   }
 }
 
-/// White@40% fill over a 22px backdrop blur, clipped to [borderRadius].
+/// Liquid glass clipped to [borderRadius] — the app's shared
+/// [GlassSurface] material, so the bar matches the glass app bars.
 class _Glass extends StatelessWidget {
   const _Glass({required this.borderRadius, required this.child});
 
@@ -139,12 +140,6 @@ class _Glass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: ColoredBox(color: AppColors.glass, child: child),
-      ),
-    );
+    return GlassSurface(cornerRadius: borderRadius.topLeft.x, child: child);
   }
 }

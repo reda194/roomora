@@ -5,6 +5,7 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'app_back_button.dart';
+import 'glass_surface.dart';
 
 /// Floating liquid-glass app bar: a capsule that refracts and frosts the
 /// content scrolling underneath it.
@@ -53,20 +54,6 @@ class GlassAppBar extends StatelessWidget {
   /// below it keeps its Figma position while scrolling under the bar.
   static Widget get slot => SizedBox(height: rowHeight);
 
-  /// Same look as the package default, retuned for clear glass: a thin
-  /// white tint and light blur keep products visible through the bar, a
-  /// wide, strong edge band bends them, and a slight zoom plus a thin
-  /// colour fringe make it read as a real lens.
-  static const LiquidGlassStyle _style = LiquidGlassStyle(
-    specular: LiquidGlassLight.specular(),
-    color: Color(0x1AFFFFFF),
-    blur: 1.5,
-    refractionIndex: 1.35,
-    refractionWidth: 22,
-    magnification: 1.08,
-    dispersion: 1.5,
-  );
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -75,7 +62,7 @@ class GlassAppBar extends StatelessWidget {
         height: rowHeight + inset * 2,
         horizontalPadding: inset,
         actionSpacing: 8.w,
-        style: _style,
+        style: GlassSurface.style,
         foregroundColor: AppColors.primary,
         leading: showBack ? AppBackButton(onPressed: onBack) : null,
         title: titleWidget ?? Text(title!, style: AppTextStyles.appBarTitle),
@@ -86,10 +73,12 @@ class GlassAppBar extends StatelessWidget {
 }
 
 /// Floats [appBar] over [child] at the spot the Figma header row occupies:
-/// [top] below the safe area, [horizontal] in from the screen edges.
+/// [top] below the safe area, [horizontal] in from the screen edges. The
+/// bar is expected to grow past that row by [GlassAppBar.inset] per side
+/// (a [GlassAppBar], or the Home header).
 ///
-/// [child] should fill the screen (no top `SafeArea`) and leave a
-/// [GlassAppBar.slot] at that spot, so it scrolls under the glass.
+/// [child] should leave a matching slot (e.g. [GlassAppBar.slot]) at that
+/// spot and must not clip its top, so it scrolls under the glass.
 class GlassAppBarOverlay extends StatelessWidget {
   const GlassAppBarOverlay({
     super.key,
@@ -99,7 +88,7 @@ class GlassAppBarOverlay extends StatelessWidget {
     this.horizontal,
   });
 
-  final GlassAppBar appBar;
+  final Widget appBar;
   final Widget child;
 
   /// Header row's distance below the safe area. Defaults to 16.h.

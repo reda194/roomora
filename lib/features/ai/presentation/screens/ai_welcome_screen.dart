@@ -11,6 +11,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../home/presentation/widgets/home_header.dart';
 import '../widgets/ai_widgets.dart';
 
@@ -34,61 +35,65 @@ class AiWelcomeScreen extends StatelessWidget {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            SafeArea(
-              bottom: false,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  24.w,
-                  13.h, // avatar at y 60
-                  24.w,
-                  navBottom + AppBottomNavBar.barHeight + 16.h,
-                ),
-                child: Column(
-                  children: [
-                    HomeHeader(
-                      onProfilePressed: () => context.push(AppRoutes.profile),
-                      onNotificationsPressed: () =>
-                          context.push(AppRoutes.notifications),
-                      onBasketPressed: () => context.push(AppRoutes.cart),
-                    ),
-                    // Header end 130 → burst 238.
-                    SizedBox(height: 108.h),
-                    Transform.translate(
-                      // Figma centres the burst 3.5px left of the frame.
-                      offset: Offset(-3.5.w, 0),
-                      child: AiBurst(size: 237.w),
-                    ),
-                    SizedBox(height: 40.h), // burst end 475 → title 515
-                    TopAlignedBox(
-                      minHeight: 122.h, // title 515 → button 637
-                      alignment: Alignment.topCenter,
-                      child: SizedBox(
-                        width: 364.w,
-                        child: Column(
-                          children: [
-                            Text(
-                              'Buy Furniture Smarter with AI',
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.aiTitle,
-                            ),
-                            SizedBox(height: 8.h),
-                            Text(
-                              // Figma: "need I’ll" (missing comma).
-                              'Tell me your style or need, I’ll find the '
-                              'best deals and products just for you.',
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.aiSubtitle,
-                            ),
-                          ],
+            GlassAppBarOverlay(
+              top: 13.h, // avatar at y 60
+              appBar: HomeHeader(
+                onProfilePressed: () => context.push(AppRoutes.profile),
+                onNotificationsPressed: () =>
+                    context.push(AppRoutes.notifications),
+                onBasketPressed: () => context.push(AppRoutes.cart),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    13.h, // avatar at y 60
+                    24.w,
+                    navBottom + AppBottomNavBar.barHeight + 16.h,
+                  ),
+                  child: Column(
+                    children: [
+                      HomeHeader.slot,
+                      // Header end 130 → burst 238.
+                      SizedBox(height: 108.h),
+                      Transform.translate(
+                        // Figma centres the burst 3.5px left of the frame.
+                        offset: Offset(-3.5.w, 0),
+                        child: AiBurst(size: 237.w),
+                      ),
+                      SizedBox(height: 40.h), // burst end 475 → title 515
+                      TopAlignedBox(
+                        minHeight: 122.h, // title 515 → button 637
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: 364.w,
+                          child: Column(
+                            children: [
+                              Text(
+                                'Buy Furniture Smarter with AI',
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.aiTitle,
+                              ),
+                              SizedBox(height: 8.h),
+                              Text(
+                                // Figma: "need I’ll" (missing comma).
+                                'Tell me your style or need, I’ll find the '
+                                'best deals and products just for you.',
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.aiSubtitle,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    PrimaryButton(
-                      label: 'Get Started',
-                      width: 198.w,
-                      onPressed: () => context.push(AppRoutes.aiChat),
-                    ),
-                  ],
+                      PrimaryButton(
+                        label: 'Get Started',
+                        width: 198.w,
+                        onPressed: () => context.push(AppRoutes.aiChat),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

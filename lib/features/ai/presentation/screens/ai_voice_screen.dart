@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/widgets/glass_surface.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../models/voice_input.dart';
@@ -170,26 +171,30 @@ class _AiVoiceScreenState extends State<AiVoiceScreen>
   }
 }
 
-/// Figma: 1px black-10% outlined pill, radius 40, 16/8 padding: sparkle
+/// Figma: pill (there a 1px black-10% outline), 16/8 padding: sparkle
 /// icon (20) + "AI Roomora is Listening...".
 class _ListeningPill extends StatelessWidget {
   const _ListeningPill();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(40.r),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SvgPicture.asset(AppAssets.aiSparkle, width: 20.w, height: 20.w),
-          SizedBox(width: 4.w),
-          Text('AI Roomora is Listening...', style: AppTextStyles.aiListening),
-        ],
+    // Liquid glass in place of Figma's hairline outline; the lens's lit
+    // rim draws the edge. Radius = half of the 20px icon + 2 x 8 padding.
+    return GlassSurface(
+      cornerRadius: (20.w + 16.h) / 2,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SvgPicture.asset(AppAssets.aiSparkle, width: 20.w, height: 20.w),
+            SizedBox(width: 4.w),
+            Text(
+              'AI Roomora is Listening...',
+              style: AppTextStyles.aiListening,
+            ),
+          ],
+        ),
       ),
     );
   }

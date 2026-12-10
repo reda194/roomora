@@ -3,9 +3,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
+import '../../../../core/widgets/glass_surface.dart';
 
 /// Figma: avatar (70, at 24/60) + "Notification Section": Bell (67, at
 /// x 282) overlapped by the basket button (67, at x 337), both at y 61.
+///
+/// Drawn inside a liquid-glass capsule that grows [GlassAppBar.inset] past
+/// that row on every side. Float it with [GlassAppBarOverlay] and leave a
+/// [HomeHeader.slot] in the scrolling content so it slides under the glass.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
@@ -18,8 +24,22 @@ class HomeHeader extends StatelessWidget {
   final VoidCallback onNotificationsPressed;
   final VoidCallback onBasketPressed;
 
+  /// Height of the Figma header row (the 70px avatar).
+  static double get rowHeight => 70.w;
+
+  /// Placeholder for the header row inside the scrolling content.
+  static Widget get slot => SizedBox(height: rowHeight);
+
   @override
   Widget build(BuildContext context) {
+    final inset = GlassAppBar.inset;
+    return GlassSurface(
+      cornerRadius: rowHeight / 2 + inset,
+      child: Padding(padding: EdgeInsets.all(inset), child: _row()),
+    );
+  }
+
+  Widget _row() {
     final button = 67.w;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

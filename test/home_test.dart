@@ -46,7 +46,9 @@ void main() {
     Rect r(Finder f) => tester.getRect(f);
 
     // Header: avatar 70 at (24, 60); right buttons end at x 404, y 61.
-    final header = r(find.byType(HomeHeader));
+    // The glass capsule around that row grows 6px (GlassAppBar.inset)
+    // past it on every side.
+    final header = r(find.byType(HomeHeader)).deflate(6);
     expect(header.topLeft, const Offset(24, 60));
     expect(header.right, closeTo(404, 0.5));
 
