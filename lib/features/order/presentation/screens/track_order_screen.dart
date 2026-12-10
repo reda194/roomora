@@ -11,7 +11,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../home/presentation/widgets/framed_image.dart';
 import '../courier_contact.dart';
@@ -89,9 +89,19 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               top: 0,
               child: SafeArea(
                 bottom: false,
+                // The capsule grows past the Figma header row by its inset,
+                // keeping the buttons at their Figma spot.
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                  child: _Header(onBack: () => _back(context)),
+                  padding: EdgeInsets.fromLTRB(
+                    24.w - GlassAppBar.inset,
+                    16.h - GlassAppBar.inset,
+                    24.w - GlassAppBar.inset,
+                    0,
+                  ),
+                  child: GlassAppBar(
+                    title: 'Order Tracking',
+                    onBack: () => _back(context),
+                  ),
                 ),
               ),
             ),
@@ -120,29 +130,6 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     } else {
       context.go(AppRoutes.orderHistory);
     }
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.onBack});
-
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: onBack),
-          ),
-          Text('Order Tracking', style: AppTextStyles.appBarTitle),
-        ],
-      ),
-    );
   }
 }
 

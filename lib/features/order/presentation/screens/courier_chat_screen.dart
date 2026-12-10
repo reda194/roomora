@@ -12,7 +12,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_time_format.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../courier_contact.dart';
 import '../cubit/courier_chat_cubit.dart';
@@ -104,116 +104,101 @@ class _CourierChatScreenState extends State<CourierChatScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         resizeToAvoidBottomInset: false,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 16.h),
-                child: _Header(onBack: _back),
-              ),
-              Expanded(
-                child:
-                    BlocBuilder<
-                      CourierChatCubit,
-                      Map<String, List<ChatMessage>>
-                    >(
-                      builder: (context, _) {
-                        final messages = _chat.thread(_orderId);
-                        return ListView.separated(
-                          controller: _scroll,
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 16.h),
-                          itemCount: messages.length,
-                          separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                          itemBuilder: (_, i) => _Bubble(message: messages[i]),
-                        );
-                      },
-                    ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24.w,
-                  8.h,
-                  24.w,
-                  (keyboard > 0 ? keyboard : bottomInset) + 12.h,
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(
+            onBack: _back,
+            titleWidget: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  OrderTracking.demoCourierName,
+                  style: AppTextStyles.appBarTitle,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: AppTextField(
-                        controller: _input,
-                        hintText: 'Message ${OrderTracking.demoCourierName}',
-                        textInputAction: TextInputAction.send,
-                        textCapitalization: TextCapitalization.sentences,
-                        onSubmitted: (_) => _send(),
+                Text('Courier', style: AppTextStyles.courierRole),
+              ],
+            ),
+            actions: [
+              _RoundButton(
+                label: 'Call ${OrderTracking.demoCourierName}',
+                onTap: () => CourierContact.call(context),
+                child: SvgPicture.asset(
+                  AppAssets.trackPhone,
+                  width: 22.16.w,
+                  height: 22.16.w,
+                ),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 16.h),
+                  child: GlassAppBar.slot,
+                ),
+                Expanded(
+                  child:
+                      BlocBuilder<
+                        CourierChatCubit,
+                        Map<String, List<ChatMessage>>
+                      >(
+                        builder: (context, _) {
+                          final messages = _chat.thread(_orderId);
+                          return ListView.separated(
+                            // Unclipped so items slide up under the glass app bar.
+                            clipBehavior: Clip.none,
+                            controller: _scroll,
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 16.h),
+                            itemCount: messages.length,
+                            separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                            itemBuilder: (_, i) =>
+                                _Bubble(message: messages[i]),
+                          );
+                        },
                       ),
-                    ),
-                    SizedBox(width: 12.w),
-                    _RoundButton(
-                      label: 'Send message',
-                      onTap: _send,
-                      child: SvgPicture.asset(
-                        AppAssets.chevronRight,
-                        width: 20.w,
-                        height: 20.w,
-                        colorFilter: const ColorFilter.mode(
-                          AppColors.onPrimary,
-                          BlendMode.srcIn,
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    8.h,
+                    24.w,
+                    (keyboard > 0 ? keyboard : bottomInset) + 12.h,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AppTextField(
+                          controller: _input,
+                          hintText: 'Message ${OrderTracking.demoCourierName}',
+                          textInputAction: TextInputAction.send,
+                          textCapitalization: TextCapitalization.sentences,
+                          onSubmitted: (_) => _send(),
                         ),
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 12.w),
+                      _RoundButton(
+                        label: 'Send message',
+                        onTap: _send,
+                        child: SvgPicture.asset(
+                          AppAssets.chevronRight,
+                          width: 20.w,
+                          height: 20.w,
+                          colorFilter: const ColorFilter.mode(
+                            AppColors.onPrimary,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.onBack});
-
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: onBack),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                OrderTracking.demoCourierName,
-                style: AppTextStyles.appBarTitle,
-              ),
-              Text('Courier', style: AppTextStyles.courierRole),
-            ],
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: _RoundButton(
-              label: 'Call ${OrderTracking.demoCourierName}',
-              onTap: () => CourierContact.call(context),
-              child: SvgPicture.asset(
-                AppAssets.trackPhone,
-                width: 22.16.w,
-                height: 22.16.w,
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

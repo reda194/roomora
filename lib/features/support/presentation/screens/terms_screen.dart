@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../models/legal_section.dart';
 
@@ -50,80 +50,70 @@ class _TermsScreenState extends State<TermsScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                child: SizedBox(
-                  height: 48.w,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: AppBackButton(onPressed: _back),
-                      ),
-                      Text(
-                        'Terms & Conditions',
-                        style: AppTextStyles.appBarTitle,
-                      ),
-                    ],
-                  ),
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(title: 'Terms & Conditions', onBack: _back),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
+                  child: GlassAppBar.slot,
                 ),
-              ),
-              Expanded(
-                child: RawScrollbar(
-                  controller: _scroll,
-                  thumbVisibility: true,
-                  thumbColor: AppColors.primary,
-                  thickness: 6.w,
-                  radius: Radius.circular(28.r),
-                  crossAxisMargin: 24.w, // thumb right edge at x 404
-                  mainAxisMargin: 8.h,
-                  child: SingleChildScrollView(
+                Expanded(
+                  child: RawScrollbar(
                     controller: _scroll,
-                    // Text column is 352 wide; the right 28 hold the thumb.
-                    padding: EdgeInsets.fromLTRB(
-                      24.w,
-                      23.h, // header end 111 → "Terms" 134
-                      52.w,
-                      MediaQuery.paddingOf(context).bottom + 24.h,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var s = 0; s < sections.length; s++) ...[
-                          TopAlignedBox(
-                            minHeight: 36.h, // heading → first paragraph
-                            child: Text(
-                              sections[s].title,
-                              style: AppTextStyles.groupCaption,
-                            ),
-                          ),
-                          for (
-                            var p = 0;
-                            p < sections[s].paragraphs.length;
-                            p++
-                          )
+                    thumbVisibility: true,
+                    thumbColor: AppColors.primary,
+                    thickness: 6.w,
+                    radius: Radius.circular(28.r),
+                    crossAxisMargin: 24.w, // thumb right edge at x 404
+                    mainAxisMargin: 8.h,
+                    child: SingleChildScrollView(
+                      // Unclipped so items slide up under the glass app bar.
+                      clipBehavior: Clip.none,
+                      controller: _scroll,
+                      // Text column is 352 wide; the right 28 hold the thumb.
+                      padding: EdgeInsets.fromLTRB(
+                        24.w,
+                        23.h, // header end 111 → "Terms" 134
+                        52.w,
+                        MediaQuery.paddingOf(context).bottom + 24.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var s = 0; s < sections.length; s++) ...[
                             TopAlignedBox(
-                              minHeight: p < sections[s].paragraphs.length - 1
-                                  ? 181
-                                        .h // paragraph → next paragraph
-                                  : (s < sections.length - 1 ? 174.h : 0),
+                              minHeight: 36.h, // heading → first paragraph
                               child: Text(
-                                sections[s].paragraphs[p],
-                                style: AppTextStyles.legalBody,
+                                sections[s].title,
+                                style: AppTextStyles.groupCaption,
                               ),
                             ),
+                            for (
+                              var p = 0;
+                              p < sections[s].paragraphs.length;
+                              p++
+                            )
+                              TopAlignedBox(
+                                minHeight: p < sections[s].paragraphs.length - 1
+                                    ? 181
+                                          .h // paragraph → next paragraph
+                                    : (s < sections.length - 1 ? 174.h : 0),
+                                child: Text(
+                                  sections[s].paragraphs[p],
+                                  style: AppTextStyles.legalBody,
+                                ),
+                              ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

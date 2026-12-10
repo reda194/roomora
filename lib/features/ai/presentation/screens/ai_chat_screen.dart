@@ -11,7 +11,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/option_card.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
@@ -166,25 +166,32 @@ class _AiChatScreenState extends State<AiChatScreen> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                    child: _Header(onBack: _back),
-                  ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: EdgeInsets.only(bottom: barBottom + 56.w + 24.h),
-                      child: answer == null
-                          ? _Greeting(onAction: _quickAction)
-                          : _Results(answer: answer),
+            GlassAppBarOverlay(
+              appBar: GlassAppBar(title: 'AI Roomora', onBack: _back),
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
+                      child: GlassAppBar.slot,
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: SingleChildScrollView(
+                        // Unclipped so items slide up under the glass app bar.
+                        clipBehavior: Clip.none,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: EdgeInsets.only(
+                          bottom: barBottom + 56.w + 24.h,
+                        ),
+                        child: answer == null
+                            ? _Greeting(onAction: _quickAction)
+                            : _Results(answer: answer),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             Positioned(
@@ -208,29 +215,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.onBack});
-
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: onBack),
-          ),
-          Text('AI Roomora', style: AppTextStyles.appBarTitle),
-        ],
       ),
     );
   }

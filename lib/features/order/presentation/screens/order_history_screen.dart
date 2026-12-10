@@ -11,7 +11,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/segmented_tabs.dart';
@@ -112,97 +112,103 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           // when the content is shorter than the viewport.
           fit: StackFit.expand,
           children: [
-            SafeArea(
-              bottom: false,
-              child: BlocBuilder<OrdersCubit, List<PlacedOrder>>(
-                builder: (context, _) {
-                  final orders = context.read<OrdersCubit>().withStatus(
-                    _status,
-                  );
-                  final selected = _tracking
-                      ? orders.where((o) => o.id == _selectedId).firstOrNull
-                      : null;
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      24.w,
-                      16.h,
-                      24.w,
-                      navBottom + AppBottomNavBar.barHeight + 16.h,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _header(),
-                        SizedBox(height: 24.h), // header end 111 → tabs 135
-                        SegmentedTabs(
-                          // Figma: "Track you order" (copy slip).
-                          labels: const ['Track your order', 'Order completed'],
-                          selectedIndex: _status.index,
-                          onSelected: (i) => setState(() {
-                            _status = OrderStatus.values[i];
-                            _selectedId = null;
-                          }),
-                        ),
-                        SizedBox(height: 16.h), // tabs end 188 → title 204
-                        if (orders.isEmpty)
-                          ..._emptyState()
-                        else ...[
-                          TopAlignedBox(
-                            minHeight: 44.h,
-                            child: Text(
-                              'List your order',
-                              style: AppTextStyles.listTitle,
-                            ),
+            GlassAppBarOverlay(
+              appBar: GlassAppBar(title: 'History', onBack: _back),
+              child: SafeArea(
+                bottom: false,
+                child: BlocBuilder<OrdersCubit, List<PlacedOrder>>(
+                  builder: (context, _) {
+                    final orders = context.read<OrdersCubit>().withStatus(
+                      _status,
+                    );
+                    final selected = _tracking
+                        ? orders.where((o) => o.id == _selectedId).firstOrNull
+                        : null;
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        24.w,
+                        16.h,
+                        24.w,
+                        navBottom + AppBottomNavBar.barHeight + 16.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          GlassAppBar.slot,
+                          SizedBox(height: 24.h), // header end 111 → tabs 135
+                          SegmentedTabs(
+                            // Figma: "Track you order" (copy slip).
+                            labels: const [
+                              'Track your order',
+                              'Order completed',
+                            ],
+                            selectedIndex: _status.index,
+                            onSelected: (i) => setState(() {
+                              _status = OrderStatus.values[i];
+                              _selectedId = null;
+                            }),
                           ),
-                          for (var i = 0; i < orders.length; i++) ...[
-                            if (i > 0) SizedBox(height: 16.h),
-                            // Not in Figma (single-item orders only): a
-                            // cart order lists every item under a caption.
-                            if (_caption(orders[i]) case final caption?)
-                              Padding(
-                                padding: EdgeInsets.only(bottom: 8.h),
-                                child: Text(
-                                  caption,
-                                  style: AppTextStyles.caption.copyWith(
-                                    color: orders[i].isCancelled
-                                        ? AppColors.error
-                                        : null,
+                          SizedBox(height: 16.h), // tabs end 188 → title 204
+                          if (orders.isEmpty)
+                            ..._emptyState()
+                          else ...[
+                            TopAlignedBox(
+                              minHeight: 44.h,
+                              child: Text(
+                                'List your order',
+                                style: AppTextStyles.listTitle,
+                              ),
+                            ),
+                            for (var i = 0; i < orders.length; i++) ...[
+                              if (i > 0) SizedBox(height: 16.h),
+                              // Not in Figma (single-item orders only): a
+                              // cart order lists every item under a caption.
+                              if (_caption(orders[i]) case final caption?)
+                                Padding(
+                                  padding: EdgeInsets.only(bottom: 8.h),
+                                  child: Text(
+                                    caption,
+                                    style: AppTextStyles.caption.copyWith(
+                                      color: orders[i].isCancelled
+                                          ? AppColors.error
+                                          : null,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            for (final (j, line)
-                                in orders[i].order.lines.indexed) ...[
-                              if (j > 0) SizedBox(height: 8.h),
-                              CartItemCard(
-                                product: line.product,
-                                quantity: line.quantity,
-                                onDecrease: null,
-                                onIncrease: null,
-                                readOnly: true,
-                                // Figma has no "selected" style; outline
-                                // only when several orders make the
-                                // choice unclear.
-                                selected:
-                                    orders.length > 1 &&
-                                    orders[i].id == selected?.id,
-                                onTap: () => _onOrderTap(orders[i]),
+                              for (final (j, line)
+                                  in orders[i].order.lines.indexed) ...[
+                                if (j > 0) SizedBox(height: 8.h),
+                                CartItemCard(
+                                  product: line.product,
+                                  quantity: line.quantity,
+                                  onDecrease: null,
+                                  onIncrease: null,
+                                  readOnly: true,
+                                  // Figma has no "selected" style; outline
+                                  // only when several orders make the
+                                  // choice unclear.
+                                  selected:
+                                      orders.length > 1 &&
+                                      orders[i].id == selected?.id,
+                                  onTap: () => _onOrderTap(orders[i]),
+                                ),
+                              ],
+                            ],
+                            if (_tracking) ...[
+                              SizedBox(height: 16.h), // card end → 379
+                              PrimaryButton(
+                                label: 'Track Now',
+                                onPressed: selected == null
+                                    ? null
+                                    : () => _trackNow(selected),
                               ),
                             ],
                           ],
-                          if (_tracking) ...[
-                            SizedBox(height: 16.h), // card end → 379
-                            PrimaryButton(
-                              label: 'Track Now',
-                              onPressed: selected == null
-                                  ? null
-                                  : () => _trackNow(selected),
-                            ),
-                          ],
                         ],
-                      ],
-                    ),
-                  );
-                },
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
             Positioned(
@@ -257,20 +263,4 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       style: AppTextStyles.listItem.copyWith(color: AppColors.textSecondary),
     ),
   ];
-
-  Widget _header() {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: _back),
-          ),
-          Text('History', style: AppTextStyles.appBarTitle),
-        ],
-      ),
-    );
-  }
 }

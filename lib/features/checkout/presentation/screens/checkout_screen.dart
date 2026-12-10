@@ -9,7 +9,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
@@ -123,105 +123,94 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                child: Column(
-                  children: [
-                    _header(),
-                    SizedBox(height: 24.h), // header end 111 → card 135
-                  ],
-                ),
-              ),
-              // Figma shows one item; a cart order lists every line, capped
-              // at ~2 cards tall (the rest scroll) so the sheet stays usable.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: CartItemCard.height * 2 + 16.h,
-                ),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  itemCount: _order.lines.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 16.h),
-                  itemBuilder: (context, i) {
-                    final line = _order.lines[i];
-                    final id = line.product.id;
-                    return CartItemCard(
-                      product: line.product,
-                      quantity: line.quantity,
-                      onDecrease: line.canDecrease
-                          ? () => _setQuantity(id, line.quantity - 1)
-                          : null,
-                      onIncrease: line.canIncrease
-                          ? () => _setQuantity(id, line.quantity + 1)
-                          : null,
-                    );
-                  },
-                ),
-              ),
-              SizedBox(height: 34.h), // card end 250 → sheet 284
-              Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(24.r),
-                    ),
-                  ),
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(title: 'Checkout', onBack: _back),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
                   child: Column(
                     children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                          child: _SheetContent(
-                            order: _order,
-                            onEditAddress: _editAddress,
-                            onSelectPayment: _selectPayment,
-                            onSelectVoucher: _selectVoucher,
-                          ),
-                        ),
-                      ),
-                      // Sticky footer: the order total and the CTA stay fully
-                      // visible on screens shorter than the 926pt frame.
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          24.w,
-                          0,
-                          24.w,
-                          bottomInset + 12.h,
-                        ),
-                        child: _CheckoutFooter(
-                          order: _order,
-                          onCheckout: _checkout,
-                        ),
-                      ),
+                      GlassAppBar.slot,
+                      SizedBox(height: 24.h), // header end 111 → card 135
                     ],
                   ),
                 ),
-              ),
-            ],
+                // Figma shows one item; a cart order lists every line, capped
+                // at ~2 cards tall (the rest scroll) so the sheet stays usable.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: CartItemCard.height * 2 + 16.h,
+                  ),
+                  child: ListView.separated(
+                    // Unclipped so items slide up under the glass app bar.
+                    clipBehavior: Clip.none,
+                    shrinkWrap: true,
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    itemCount: _order.lines.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 16.h),
+                    itemBuilder: (context, i) {
+                      final line = _order.lines[i];
+                      final id = line.product.id;
+                      return CartItemCard(
+                        product: line.product,
+                        quantity: line.quantity,
+                        onDecrease: line.canDecrease
+                            ? () => _setQuantity(id, line.quantity - 1)
+                            : null,
+                        onIncrease: line.canIncrease
+                            ? () => _setQuantity(id, line.quantity + 1)
+                            : null,
+                      );
+                    },
+                  ),
+                ),
+                SizedBox(height: 34.h), // card end 250 → sheet 284
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(24.r),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
+                            child: _SheetContent(
+                              order: _order,
+                              onEditAddress: _editAddress,
+                              onSelectPayment: _selectPayment,
+                              onSelectVoucher: _selectVoucher,
+                            ),
+                          ),
+                        ),
+                        // Sticky footer: the order total and the CTA stay fully
+                        // visible on screens shorter than the 926pt frame.
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            24.w,
+                            0,
+                            24.w,
+                            bottomInset + 12.h,
+                          ),
+                          child: _CheckoutFooter(
+                            order: _order,
+                            onCheckout: _checkout,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _header() {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: _back),
-          ),
-          Text('Checkout', style: AppTextStyles.appBarTitle),
-        ],
       ),
     );
   }

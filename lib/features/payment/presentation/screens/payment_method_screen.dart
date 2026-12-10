@@ -5,8 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/labeled_field.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -99,116 +98,114 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
-                  child: AutofillGroup(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _header(),
-                        SizedBox(height: 24.h), // header end 111 → 135
-                        LabeledField(
-                          label: 'Card Number',
-                          field: AppTextField(
-                            controller: _number,
-                            hintText: 'Enter Card Number',
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.next,
-                            autofillHints: const [
-                              AutofillHints.creditCardNumber,
-                            ],
-                            inputFormatters: const [CardNumberInputFormatter()],
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(title: 'Payment Method', onBack: _back),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
+                    child: AutofillGroup(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          GlassAppBar.slot,
+                          SizedBox(height: 24.h), // header end 111 → 135
+                          LabeledField(
+                            label: 'Card Number',
+                            field: AppTextField(
+                              controller: _number,
+                              hintText: 'Enter Card Number',
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [
+                                AutofillHints.creditCardNumber,
+                              ],
+                              inputFormatters: const [
+                                CardNumberInputFormatter(),
+                              ],
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 16.h), // field end 223 → 239
-                        LabeledField(
-                          label: 'Card Holder Name',
-                          field: AppTextField(
-                            controller: _holder,
-                            // Figma: "Enter Holder Number" (copy slip).
-                            hintText: 'Enter Holder Name',
-                            keyboardType: TextInputType.name,
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.words,
-                            autofillHints: const [AutofillHints.creditCardName],
+                          SizedBox(height: 16.h), // field end 223 → 239
+                          LabeledField(
+                            label: 'Card Holder Name',
+                            field: AppTextField(
+                              controller: _holder,
+                              // Figma: "Enter Holder Number" (copy slip).
+                              hintText: 'Enter Holder Name',
+                              keyboardType: TextInputType.name,
+                              textInputAction: TextInputAction.next,
+                              textCapitalization: TextCapitalization.words,
+                              autofillHints: const [
+                                AutofillHints.creditCardName,
+                              ],
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 16.h),
-                        LabeledField(
-                          label: 'Expired',
-                          field: AppTextField(
-                            controller: _expiry,
-                            hintText: 'MM/YY',
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.next,
-                            autofillHints: const [
-                              AutofillHints.creditCardExpirationDate,
-                            ],
-                            inputFormatters: const [ExpiryDateInputFormatter()],
+                          SizedBox(height: 16.h),
+                          LabeledField(
+                            label: 'Expired',
+                            field: AppTextField(
+                              controller: _expiry,
+                              hintText: 'MM/YY',
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [
+                                AutofillHints.creditCardExpirationDate,
+                              ],
+                              inputFormatters: const [
+                                ExpiryDateInputFormatter(),
+                              ],
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 16.h),
-                        LabeledField(
-                          label: 'CVV Code',
-                          field: AppTextField(
-                            controller: _cvv,
-                            // Figma: "CCV" (copy slip).
-                            hintText: 'CVV',
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
-                            autofillHints: const [
-                              AutofillHints.creditCardSecurityCode,
-                            ],
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(4),
-                            ],
-                            onSubmitted: (_) => _checkout(),
+                          SizedBox(height: 16.h),
+                          LabeledField(
+                            label: 'CVV Code',
+                            field: AppTextField(
+                              controller: _cvv,
+                              // Figma: "CCV" (copy slip).
+                              hintText: 'CVV',
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [
+                                AutofillHints.creditCardSecurityCode,
+                              ],
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(4),
+                              ],
+                              onSubmitted: (_) => _checkout(),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, bottomInset + 12.h),
-                child: ListenableBuilder(
-                  listenable: _form,
-                  builder: (context, _) => PrimaryButton(
-                    label: 'Checkout',
-                    onPressed: _card.isValid(now: widget.now)
-                        ? _checkout
-                        : null,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    0,
+                    24.w,
+                    bottomInset + 12.h,
+                  ),
+                  child: ListenableBuilder(
+                    listenable: _form,
+                    builder: (context, _) => PrimaryButton(
+                      label: 'Checkout',
+                      onPressed: _card.isValid(now: widget.now)
+                          ? _checkout
+                          : null,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _header() {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: _back),
-          ),
-          Text('Payment Method', style: AppTextStyles.appBarTitle),
-        ],
       ),
     );
   }

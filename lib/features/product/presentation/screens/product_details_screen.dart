@@ -9,7 +9,8 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/cart_icon_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../cart/presentation/cubit/cart_cubit.dart';
 import '../../../home/presentation/models/home_models.dart';
@@ -61,127 +62,84 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _header(),
-                      SizedBox(height: 24.h), // header end 111 → image 135
-                      _ImageCard(product: _product),
-                      SizedBox(height: 21.h), // image end 459 → title 480
-                      TopAlignedBox(
-                        minHeight: 38.h, // title 480 → rating 518
-                        child: Text(
-                          _product.name,
-                          style: AppTextStyles.productTitle,
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(
+            title: 'Details',
+            onBack: _back,
+            actions: [CartIconButton(onTap: _openCart)],
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GlassAppBar.slot,
+                        SizedBox(height: 24.h), // header end 111 → image 135
+                        _ImageCard(product: _product),
+                        SizedBox(height: 21.h), // image end 459 → title 480
+                        TopAlignedBox(
+                          minHeight: 38.h, // title 480 → rating 518
+                          child: Text(
+                            _product.name,
+                            style: AppTextStyles.productTitle,
+                          ),
                         ),
-                      ),
-                      TopAlignedBox(
-                        minHeight: 34.h, // rating 518 → description 552
-                        child: _Rating(product: _product),
-                      ),
-                      TopAlignedBox(
-                        minHeight: 131.h, // description 552 → seller 683
-                        child: Text(
-                          _product.displayDescription,
-                          maxLines: ProductDetailsScreen.descriptionMaxLines,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.description,
+                        TopAlignedBox(
+                          minHeight: 34.h, // rating 518 → description 552
+                          child: _Rating(product: _product),
                         ),
-                      ),
-                      TopAlignedBox(
-                        minHeight: 56.h, // seller 683 → divider 739
-                        child: _SellerRow(
-                          seller: _product.seller,
-                          following: _following,
-                          onFollow: () =>
-                              setState(() => _following = !_following),
+                        TopAlignedBox(
+                          minHeight: 131.h, // description 552 → seller 683
+                          child: Text(
+                            _product.displayDescription,
+                            maxLines: ProductDetailsScreen.descriptionMaxLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.description,
+                          ),
                         ),
-                      ),
-                      SvgPicture.asset(
-                        AppAssets.dividerFaint,
-                        width: double.infinity,
-                        height: 1,
-                        fit: BoxFit.fill,
-                      ),
-                      SizedBox(height: 24.h),
-                    ],
+                        TopAlignedBox(
+                          minHeight: 56.h, // seller 683 → divider 739
+                          child: _SellerRow(
+                            seller: _product.seller,
+                            following: _following,
+                            onFollow: () =>
+                                setState(() => _following = !_following),
+                          ),
+                        ),
+                        SvgPicture.asset(
+                          AppAssets.dividerFaint,
+                          width: double.infinity,
+                          height: 1,
+                          fit: BoxFit.fill,
+                        ),
+                        SizedBox(height: 24.h),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              // Price Container: price column 804–868.4 and button 808–864
-              // share the centre y≈836; column bottom = indicator 34 + 23.6.
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24.w,
-                  0,
-                  24.w,
-                  bottomInset + 23.6.h,
-                ),
-                child: _PriceBar(
-                  price: _product.formattedPrice,
-                  onAddToCart: _addToCart,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Back (left), "Details" (centered), cart button (right), all 48 tall.
-  Widget _header() {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: _back),
-          ),
-          Text('Details', style: AppTextStyles.appBarTitle),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Semantics(
-              button: true,
-              label: 'Cart',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _openCart,
-                child: SizedBox.square(
-                  dimension: 48.w,
-                  child: Stack(
-                    children: [
-                      SvgPicture.asset(
-                        AppAssets.iconButtonBg,
-                        width: 48.w,
-                        height: 48.w,
-                      ),
-                      // 24px icon slot at (12, 12); Bag inset 8.33% / 8.33%.
-                      Positioned(
-                        left: (12 + 2).w,
-                        top: (12 + 2).w,
-                        child: SvgPicture.asset(
-                          AppAssets.bagOutline,
-                          width: 19.5859.w,
-                          height: 20.7218.w,
-                        ),
-                      ),
-                    ],
+                // Price Container: price column 804–868.4 and button 808–864
+                // share the centre y≈836; column bottom = indicator 34 + 23.6.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    0,
+                    24.w,
+                    bottomInset + 23.6.h,
+                  ),
+                  child: _PriceBar(
+                    price: _product.formattedPrice,
+                    onAddToCart: _addToCart,
                   ),
                 ),
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

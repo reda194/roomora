@@ -9,7 +9,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/toggle_row.dart';
 import '../cubit/notification_prefs_cubit.dart';
 
@@ -27,30 +27,24 @@ class NotificationPrefsScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(
+            title: 'Notifications',
+            onBack: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRoutes.profile),
+          ),
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
+            padding: EdgeInsets.fromLTRB(
+              24.w,
+              MediaQuery.paddingOf(context).top + 16.h,
+              24.w,
+              24.h,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  height: 48.w,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: AppBackButton(
-                          onPressed: () => context.canPop()
-                              ? context.pop()
-                              : context.go(AppRoutes.profile),
-                        ),
-                      ),
-                      Text('Notifications', style: AppTextStyles.appBarTitle),
-                    ],
-                  ),
-                ),
+                GlassAppBar.slot,
                 SizedBox(height: 24.h),
                 for (var i = 0; i < topics.length; i++) ...[
                   if (i > 0) ...[

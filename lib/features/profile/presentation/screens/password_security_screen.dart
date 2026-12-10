@@ -12,7 +12,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_switch.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/labeled_field.dart';
@@ -88,83 +88,89 @@ class _PasswordSecurityScreenState extends State<PasswordSecurityScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _header(isPassword ? 'Change Password' : 'Security'),
-                      SizedBox(height: 24.h), // header end 111 → tabs 135
-                      SegmentedTabs(
-                        labels: const ['Change password', 'Security'],
-                        selectedIndex: _tab.index,
-                        onSelected: (i) => setState(() {
-                          FocusScope.of(context).unfocus();
-                          _tab = PasswordSecurityTab.values[i];
-                        }),
-                      ),
-                      if (isPassword) ...[
-                        SizedBox(height: 16.h), // tabs end 188 → label 204
-                        _passwordFields(),
-                      ] else ...[
-                        SizedBox(height: 24.h), // tabs end 188 → row 212
-                        const _SecurityToggles(),
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(
+            title: isPassword ? 'Change Password' : 'Security',
+            onBack: _back,
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GlassAppBar.slot,
+                        SizedBox(height: 24.h), // header end 111 → tabs 135
+                        SegmentedTabs(
+                          labels: const ['Change password', 'Security'],
+                          selectedIndex: _tab.index,
+                          onSelected: (i) => setState(() {
+                            FocusScope.of(context).unfocus();
+                            _tab = PasswordSecurityTab.values[i];
+                          }),
+                        ),
+                        if (isPassword) ...[
+                          SizedBox(height: 16.h), // tabs end 188 → label 204
+                          _passwordFields(),
+                        ] else ...[
+                          SizedBox(height: 24.h), // tabs end 188 → row 212
+                          const _SecurityToggles(),
+                        ],
                       ],
-                    ],
-                  ),
-                ),
-              ),
-              if (isPassword)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    24.w,
-                    0,
-                    24.w,
-                    bottomInset + 12.h,
-                  ),
-                  child: ListenableBuilder(
-                    listenable: _form,
-                    builder: (context, _) => PrimaryButton(
-                      label: 'Update',
-                      onPressed: _isPasswordValid ? _update : null,
                     ),
                   ),
-                )
-              else
-                // Not in Figma: account deletion (required by the stores
-                // for apps that let users create an account).
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    24.w,
-                    0,
-                    24.w,
-                    bottomInset + 12.h,
-                  ),
-                  child: Center(
-                    child: Semantics(
-                      button: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _deleteAccount,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16.h),
-                          child: Text(
-                            'Delete Account',
-                            style: AppTextStyles.destructiveAction,
+                ),
+                if (isPassword)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      24.w,
+                      0,
+                      24.w,
+                      bottomInset + 12.h,
+                    ),
+                    child: ListenableBuilder(
+                      listenable: _form,
+                      builder: (context, _) => PrimaryButton(
+                        label: 'Update',
+                        onPressed: _isPasswordValid ? _update : null,
+                      ),
+                    ),
+                  )
+                else
+                  // Not in Figma: account deletion (required by the stores
+                  // for apps that let users create an account).
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      24.w,
+                      0,
+                      24.w,
+                      bottomInset + 12.h,
+                    ),
+                    child: Center(
+                      child: Semantics(
+                        button: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _deleteAccount,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16.h),
+                            child: Text(
+                              'Delete Account',
+                              style: AppTextStyles.destructiveAction,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -225,22 +231,6 @@ class _PasswordSecurityScreenState extends State<PasswordSecurityScreen> {
               onSubmitted: (_) => _update(),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _header(String title) {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: _back),
-          ),
-          Text(title, style: AppTextStyles.appBarTitle),
         ],
       ),
     );

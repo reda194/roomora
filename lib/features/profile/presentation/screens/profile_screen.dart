@@ -12,7 +12,8 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/cart_icon_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../cubit/user_profile_cubit.dart';
@@ -131,40 +132,46 @@ class ProfileScreen extends StatelessWidget {
           // when the content is shorter than the viewport.
           fit: StackFit.expand,
           children: [
-            SafeArea(
-              bottom: false,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  24.w,
-                  16.h,
-                  24.w,
-                  navBottom + AppBottomNavBar.barHeight + 16.h,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Header(
-                      onBack: back,
-                      onCart: () => context.push(AppRoutes.cart),
-                    ),
-                    SizedBox(height: 24.h), // header end 111 → profile 135
-                    const _UserSummary(),
-                    SizedBox(height: 24.h), // profile end 195 → section 219
-                    TopAlignedBox(
-                      minHeight: 38.h, // "Account settings" 219 → row 257
-                      child: Text(
-                        'Account settings',
-                        style: AppTextStyles.fieldLabel,
+            GlassAppBarOverlay(
+              appBar: GlassAppBar(
+                title: 'Profile',
+                onBack: back,
+                actions: [
+                  CartIconButton(onTap: () => context.push(AppRoutes.cart)),
+                ],
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    16.h,
+                    24.w,
+                    navBottom + AppBottomNavBar.barHeight + 16.h,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      GlassAppBar.slot,
+                      SizedBox(height: 24.h), // header end 111 → profile 135
+                      const _UserSummary(),
+                      SizedBox(height: 24.h), // profile end 195 → section 219
+                      TopAlignedBox(
+                        minHeight: 38.h, // "Account settings" 219 → row 257
+                        child: Text(
+                          'Account settings',
+                          style: AppTextStyles.fieldLabel,
+                        ),
                       ),
-                    ),
-                    _MenuSection(items: accountItems),
-                    SizedBox(height: 16.h), // last row end 585 → "Other" 601
-                    TopAlignedBox(
-                      minHeight: 50.h, // "Other" 601 → row 651
-                      child: Text('Other', style: AppTextStyles.fieldLabel),
-                    ),
-                    _MenuSection(items: otherItems),
-                  ],
+                      _MenuSection(items: accountItems),
+                      SizedBox(height: 16.h), // last row end 585 → "Other" 601
+                      TopAlignedBox(
+                        minHeight: 50.h, // "Other" 601 → row 651
+                        child: Text('Other', style: AppTextStyles.fieldLabel),
+                      ),
+                      _MenuSection(items: otherItems),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -193,62 +200,6 @@ class ProfileScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.onBack, required this.onCart});
-
-  final VoidCallback onBack;
-  final VoidCallback onCart;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: onBack),
-          ),
-          Text('Profile', style: AppTextStyles.appBarTitle),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Semantics(
-              button: true,
-              label: 'Cart',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onCart,
-                child: SizedBox.square(
-                  dimension: 48.w,
-                  child: Stack(
-                    children: [
-                      SvgPicture.asset(
-                        AppAssets.iconButtonBg,
-                        width: 48.w,
-                        height: 48.w,
-                      ),
-                      Positioned(
-                        left: (12 + 2).w,
-                        top: (12 + 2).w,
-                        child: SvgPicture.asset(
-                          AppAssets.bagOutline,
-                          width: 19.5859.w,
-                          height: 20.7218.w,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -8,7 +8,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../checkout/presentation/models/checkout_order.dart';
@@ -40,46 +40,42 @@ class OrderSuccessScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                child: SizedBox(
-                  height: 48.w,
-                  child: Stack(
-                    alignment: Alignment.center,
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(title: 'Checkout', onBack: goHome),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
+                  child: GlassAppBar.slot,
+                ),
+                const Expanded(child: _SuccessIllustration()),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    0,
+                    24.w,
+                    bottomInset + 12.h,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: AppBackButton(onPressed: goHome),
+                      PrimaryButton(
+                        label: 'View Order',
+                        // Checkout flow already replaced: details' back goes to
+                        // History, whose back goes Home.
+                        onPressed: () => placed == null
+                            ? context.go(AppRoutes.orderHistory)
+                            : context.go(AppRoutes.orderDetails, extra: placed),
                       ),
-                      Text('Checkout', style: AppTextStyles.appBarTitle),
+                      SizedBox(height: 16.h), // 752+56 → 824
+                      SecondaryButton(label: 'Back to home', onPressed: goHome),
                     ],
                   ),
                 ),
-              ),
-              const Expanded(child: _SuccessIllustration()),
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, bottomInset + 12.h),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PrimaryButton(
-                      label: 'View Order',
-                      // Checkout flow already replaced: details' back goes to
-                      // History, whose back goes Home.
-                      onPressed: () => placed == null
-                          ? context.go(AppRoutes.orderHistory)
-                          : context.go(AppRoutes.orderDetails, extra: placed),
-                    ),
-                    SizedBox(height: 16.h), // 752+56 → 824
-                    SecondaryButton(label: 'Back to home', onPressed: goHome),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

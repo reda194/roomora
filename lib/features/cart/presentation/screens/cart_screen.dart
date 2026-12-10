@@ -10,7 +10,8 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/cart_icon_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/summary_row.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
@@ -52,31 +53,38 @@ class CartScreen extends StatelessWidget {
             final cart = context.read<CartCubit>();
             return Stack(
               children: [
-                SafeArea(
-                  bottom: false,
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                        child: _Header(onBack: back),
-                      ),
-                      SizedBox(height: 24.h), // header end 111 → card 135
-                      Expanded(
-                        child: items.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'Your cart is empty',
-                                  style: AppTextStyles.bodySecondary,
+                GlassAppBarOverlay(
+                  appBar: GlassAppBar(
+                    title: 'Add to Cart',
+                    onBack: back,
+                    actions: const [CartIconButton()],
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
+                          child: GlassAppBar.slot,
+                        ),
+                        SizedBox(height: 24.h), // header end 111 → card 135
+                        Expanded(
+                          child: items.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    'Your cart is empty',
+                                    style: AppTextStyles.bodySecondary,
+                                  ),
+                                )
+                              : _CartList(
+                                  items: items,
+                                  cart: cart,
+                                  // Last item can scroll clear of the sheet.
+                                  bottomPadding: sheetHeight(context) + 16.h,
                                 ),
-                              )
-                            : _CartList(
-                                items: items,
-                                cart: cart,
-                                // Last item can scroll clear of the sheet.
-                                bottomPadding: sheetHeight(context) + 16.h,
-                              ),
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 if (items.isNotEmpty)
@@ -212,52 +220,3 @@ class _SummarySheet extends StatelessWidget {
 }
 
 /// Back (left), "Add to Cart" (centred, as in Figma), basket (right).
-class _Header extends StatelessWidget {
-  const _Header({required this.onBack});
-
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: onBack),
-          ),
-          Text('Add to Cart', style: AppTextStyles.appBarTitle),
-          // Decorative here — this screen *is* the cart.
-          Align(
-            alignment: Alignment.centerRight,
-            child: ExcludeSemantics(
-              child: SizedBox.square(
-                dimension: 48.w,
-                child: Stack(
-                  children: [
-                    SvgPicture.asset(
-                      AppAssets.iconButtonBg,
-                      width: 48.w,
-                      height: 48.w,
-                    ),
-                    Positioned(
-                      left: (12 + 2).w,
-                      top: (12 + 2).w,
-                      child: SvgPicture.asset(
-                        AppAssets.bagOutline,
-                        width: 19.5859.w,
-                        height: 20.7218.w,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

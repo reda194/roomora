@@ -9,7 +9,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../favorites/presentation/screens/product_list_screen.dart';
@@ -78,28 +78,21 @@ class _SearchScreenState extends State<SearchScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(title: 'Search', onBack: _back),
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
+            padding: EdgeInsets.fromLTRB(
+              24.w,
+              MediaQuery.paddingOf(context).top + 16.h,
+              24.w,
+              24.h,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header Container: back button top 63.
-                SizedBox(
-                  height: 48.w,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: AppBackButton(onPressed: _back),
-                      ),
-                      Text('Search', style: AppTextStyles.appBarTitle),
-                    ],
-                  ),
-                ),
+                GlassAppBar.slot,
                 SizedBox(height: 24.h), // header end 111 → field 135
                 SizedBox(
                   width: 358.w, // Figma field width (not full 380)

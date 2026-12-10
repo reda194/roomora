@@ -8,7 +8,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../models/faq_item.dart';
@@ -70,32 +70,20 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(title: 'Help & support', onBack: _back),
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(
               24.w,
-              16.h,
+              MediaQuery.paddingOf(context).top + 16.h,
               24.w,
               MediaQuery.paddingOf(context).bottom + 24.h,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  height: 48.w,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: AppBackButton(onPressed: _back),
-                      ),
-                      Text('Help & support', style: AppTextStyles.appBarTitle),
-                    ],
-                  ),
-                ),
+                GlassAppBar.slot,
                 SizedBox(height: 24.h), // header end 111 → search 135
                 // Figma placeholder reads "Search language" (copy slip).
                 AppSearchField(controller: _query, hintText: 'Search help'),

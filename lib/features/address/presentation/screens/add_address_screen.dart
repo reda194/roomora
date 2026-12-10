@@ -5,8 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/labeled_field.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -74,109 +73,104 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
-                  child: AutofillGroup(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _header(),
-                        SizedBox(height: 24.h),
-                        LabeledField(
-                          label: 'Address label',
-                          field: AppTextField(
-                            controller: _label,
-                            hintText: 'e.g. Home, Office',
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.words,
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(
+            title: 'Add Address',
+            onBack: () => context.pop(),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
+                    child: AutofillGroup(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          GlassAppBar.slot,
+                          SizedBox(height: 24.h),
+                          LabeledField(
+                            label: 'Address label',
+                            field: AppTextField(
+                              controller: _label,
+                              hintText: 'e.g. Home, Office',
+                              textInputAction: TextInputAction.next,
+                              textCapitalization: TextCapitalization.words,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 16.h),
-                        LabeledField(
-                          label: 'Street address',
-                          field: AppTextField(
-                            controller: _street,
-                            hintText: 'Enter street address',
-                            keyboardType: TextInputType.streetAddress,
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.words,
-                            autofillHints: const [
-                              AutofillHints.streetAddressLine1,
-                            ],
+                          SizedBox(height: 16.h),
+                          LabeledField(
+                            label: 'Street address',
+                            field: AppTextField(
+                              controller: _street,
+                              hintText: 'Enter street address',
+                              keyboardType: TextInputType.streetAddress,
+                              textInputAction: TextInputAction.next,
+                              textCapitalization: TextCapitalization.words,
+                              autofillHints: const [
+                                AutofillHints.streetAddressLine1,
+                              ],
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 16.h),
-                        LabeledField(
-                          label: 'City, state & ZIP',
-                          field: AppTextField(
-                            controller: _city,
-                            hintText: 'e.g. New York City TX 88212',
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.words,
-                            autofillHints: const [AutofillHints.addressCity],
+                          SizedBox(height: 16.h),
+                          LabeledField(
+                            label: 'City, state & ZIP',
+                            field: AppTextField(
+                              controller: _city,
+                              hintText: 'e.g. New York City TX 88212',
+                              textInputAction: TextInputAction.next,
+                              textCapitalization: TextCapitalization.words,
+                              autofillHints: const [AutofillHints.addressCity],
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 16.h),
-                        LabeledField(
-                          label: 'Phone number (optional)',
-                          field: AppTextField(
-                            controller: _phone,
-                            hintText: 'For the courier',
-                            keyboardType: TextInputType.phone,
-                            textInputAction: TextInputAction.done,
-                            autofillHints: const [
-                              AutofillHints.telephoneNumber,
-                            ],
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'[\d\s\-+().]'),
-                              ),
-                              LengthLimitingTextInputFormatter(20),
-                            ],
-                            onSubmitted: (_) => _save(),
+                          SizedBox(height: 16.h),
+                          LabeledField(
+                            label: 'Phone number (optional)',
+                            field: AppTextField(
+                              controller: _phone,
+                              hintText: 'For the courier',
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [
+                                AutofillHints.telephoneNumber,
+                              ],
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[\d\s\-+().]'),
+                                ),
+                                LengthLimitingTextInputFormatter(20),
+                              ],
+                              onSubmitted: (_) => _save(),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, bottomInset + 12.h),
-                child: ListenableBuilder(
-                  listenable: _form,
-                  builder: (context, _) => PrimaryButton(
-                    label: 'Save Address',
-                    onPressed: _isValid ? _save : null,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    0,
+                    24.w,
+                    bottomInset + 12.h,
+                  ),
+                  child: ListenableBuilder(
+                    listenable: _form,
+                    builder: (context, _) => PrimaryButton(
+                      label: 'Save Address',
+                      onPressed: _isValid ? _save : null,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _header() {
-    return SizedBox(
-      height: 48.w,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppBackButton(onPressed: () => context.pop()),
-          ),
-          Text('Add Address', style: AppTextStyles.appBarTitle),
-        ],
       ),
     );
   }

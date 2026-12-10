@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/labeled_field.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -35,50 +35,46 @@ class _ResetScaffold extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
-                  child: AutofillGroup(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(
-                          height: 48.w,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: AppBackButton(
-                                  onPressed: () => context.canPop()
-                                      ? context.pop()
-                                      : context.go(AppRoutes.signIn),
-                                ),
-                              ),
-                              Text(title, style: AppTextStyles.appBarTitle),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: 24.h),
-                        Text(message, style: AppTextStyles.bodySecondary),
-                        SizedBox(height: 24.h),
-                        ...fields,
-                      ],
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(
+            title: title,
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 24.h),
+                    child: AutofillGroup(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          GlassAppBar.slot,
+                          SizedBox(height: 24.h),
+                          Text(message, style: AppTextStyles.bodySecondary),
+                          SizedBox(height: 24.h),
+                          ...fields,
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, bottomInset + 12.h),
-                child: button,
-              ),
-            ],
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24.w,
+                    0,
+                    24.w,
+                    bottomInset + 12.h,
+                  ),
+                  child: button,
+                ),
+              ],
+            ),
           ),
         ),
       ),

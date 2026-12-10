@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../home/presentation/models/home_models.dart';
 import '../widgets/product_grid.dart';
 
@@ -45,74 +45,70 @@ class ProductListScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
-                child: SizedBox(
-                  height: 48.w,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: AppBackButton(
-                          onPressed: () => context.canPop()
-                              ? context.pop()
-                              : context.go(AppRoutes.home),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 56.w),
-                        child: Text(
-                          args.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.appBarTitle,
-                        ),
-                      ),
-                    ],
+        body: GlassAppBarOverlay(
+          appBar: GlassAppBar(
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go(AppRoutes.home),
+            // Long collection names ellipsize clear of the back button.
+            titleWidget: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 56.w),
+              child: Text(
+                args.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.appBarTitle,
+              ),
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
+                  child: GlassAppBar.slot,
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 16.h),
+                  child: Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption,
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 16.h),
-                child: Text(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.caption,
-                ),
-              ),
-              Expanded(
-                child: args.products.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 48.w),
-                          child: Text(
-                            args.emptyMessage,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.bodySecondary,
+                Expanded(
+                  child: args.products.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 48.w),
+                            child: Text(
+                              args.emptyMessage,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.bodySecondary,
+                            ),
+                          ),
+                        )
+                      : SingleChildScrollView(
+                          // Unclipped so items slide up under the glass app bar.
+                          clipBehavior: Clip.none,
+                          padding: EdgeInsets.fromLTRB(
+                            24.w,
+                            0,
+                            24.w,
+                            bottomInset + 16.h,
+                          ),
+                          child: ProductGrid(
+                            products: args.products,
+                            onOpen: (p) => context.push(
+                              AppRoutes.productDetails,
+                              extra: p,
+                            ),
                           ),
                         ),
-                      )
-                    : SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(
-                          24.w,
-                          0,
-                          24.w,
-                          bottomInset + 16.h,
-                        ),
-                        child: ProductGrid(
-                          products: args.products,
-                          onOpen: (p) =>
-                              context.push(AppRoutes.productDetails, extra: p),
-                        ),
-                      ),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
