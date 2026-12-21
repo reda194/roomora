@@ -7,6 +7,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
+import '../../../../core/backend/auth_service.dart';
+import '../../../../core/backend/live_backend.dart';
+import '../../../../core/widgets/app_message.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/glass_app_bar.dart';
@@ -48,7 +51,11 @@ class VerificationScreen extends StatefulWidget {
   /// New Password screen.
   final VerificationPurpose purpose;
 
+  /// Demo code length (Figma). Live builds use the project's OTP length.
   static const int codeLength = 5;
+
+  static int codeLengthOf(BuildContext context) =>
+      LiveBackend.maybeOf(context)?.config.otpLength ?? codeLength;
 
   @override
   State<VerificationScreen> createState() => _VerificationScreenState();
@@ -58,7 +65,12 @@ class _VerificationScreenState extends State<VerificationScreen> {
   final _code = TextEditingController();
   final _codeFocus = FocusNode();
 
-  bool get _isComplete => _code.text.length == VerificationScreen.codeLength;
+  bool _busy = false;
+  String? _error;
+
+  late final int _length = VerificationScreen.codeLengthOf(context);
+
+  bool get _isComplete => _code.text.length == _length;
 
   @override
   void dispose() {
@@ -79,9 +91,11 @@ class _VerificationScreenState extends State<VerificationScreen> {
     }
   }
 
-  void _submit() {
-    if (!_isComplete) return;
+  Future<void> _submit() async {
+    if (!_isComplete || _busy) return;
     _codeFocus.unfocus();
+    final live = LiveBackend.maybeOf(context);
+    if (live != null) return _verifyLive(live);
     // TODO: verify the code with the API before continuing.
     switch (widget.purpose) {
       case VerificationPurpose.signUp:
@@ -95,9 +109,51 @@ class _VerificationScreenState extends State<VerificationScreen> {
     }
   }
 
-  void _resend() {
+  /// Checks the emailed code with Supabase Auth.
+  Future<void> _verifyLive(LiveBackend live) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      switch (widget.purpose) {
+        case VerificationPurpose.signUp:
+          await live.auth.verifySignUpCode(widget.destination, _code.text);
+          if (mounted) context.go(AppRoutes.home);
+        case VerificationPurpose.resetPassword:
+          await live.auth.verifyRecoveryCode(widget.destination, _code.text);
+          if (mounted) {
+            context.pushReplacement(
+              AppRoutes.resetPassword,
+              extra: widget.destination,
+            );
+          }
+      }
+    } on AuthFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resend() async {
     _code.clear();
     _codeFocus.requestFocus();
+    final live = LiveBackend.maybeOf(context);
+    if (live == null) return;
+    try {
+      await switch (widget.purpose) {
+        VerificationPurpose.signUp => live.auth.resendSignUpCode(
+          widget.destination,
+        ),
+        VerificationPurpose.resetPassword => live.auth.sendPasswordResetCode(
+          widget.destination,
+        ),
+      };
+      if (mounted) showAppMessage(context, 'We sent you a new code.');
+    } on AuthFailure catch (e) {
+      if (mounted) showAppMessage(context, e.message);
+    }
     // TODO: call the resend-code API.
   }
 
@@ -134,17 +190,28 @@ class _VerificationScreenState extends State<VerificationScreen> {
                 OtpInput(
                   controller: _code,
                   focusNode: _codeFocus,
-                  length: VerificationScreen.codeLength,
+                  length: _length,
                   autofocus: true,
                   onCompleted: (_) => _codeFocus.unfocus(),
                 ),
+                if (_error case final e?)
+                  Padding(
+                    padding: EdgeInsets.only(top: 12.h),
+                    child: Text(
+                      e,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ),
                 // Button Container: top 642 (36 below the code row).
                 SizedBox(height: 36.h),
                 ListenableBuilder(
                   listenable: _code,
                   builder: (context, _) => PrimaryButton(
                     label: 'Submit',
-                    onPressed: _isComplete ? _submit : null,
+                    onPressed: _isComplete && !_busy ? _submit : null,
                   ),
                 ),
                 // Resend line: top 714 (16 below the button).

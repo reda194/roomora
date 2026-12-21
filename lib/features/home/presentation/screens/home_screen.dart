@@ -5,6 +5,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../ai/presentation/scan.dart';
+import '../../../../core/backend/live_sync.dart';
+import '../../../../core/utils/currency.dart';
+import '../cubit/catalog_cubit.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -38,13 +41,29 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Card pitch: 270 card + 6 gap = 276 of the 428 frame width.
   static const double _carouselViewport = 276 / 428;
 
-  final _carousel = PageController(
+  // Demo: Figma centers the second card. Live: start at the first.
+  late final PageController _carousel = PageController(
     viewportFraction: _carouselViewport,
-    initialPage: HomeCatalog.initialFeaturedIndex,
+    initialPage: _isLive ? 0 : HomeCatalog.initialFeaturedIndex,
   );
 
   CategoryKind _category = CategoryKind.all;
-  FilterCriteria _filter = const FilterCriteria();
+  late FilterCriteria _filter = _isLive
+      ? FilterCriteria.allOf(_priceDomain)
+      : const FilterCriteria();
+
+  CatalogCubit? get _catalog => CatalogCubit.maybeOf(context);
+
+  bool get _isLive => _catalog?.isLive ?? false;
+
+  /// Live: the slider spans the real catalog's prices in its currency.
+  PriceDomain get _priceDomain => switch (_catalog) {
+    final c? when c.isLive => PriceDomain.forPrices(
+      c.state.all.map((p) => p.price),
+      c.state.currency,
+    ),
+    _ => PriceDomain.figma,
+  };
 
   @override
   void dispose() {
@@ -65,11 +84,15 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _category = category.kind);
     if (category.kind == CategoryKind.all) return;
     // The chip stays selected; its products open as a list.
+    final catalog = _catalog;
+    final live = catalog != null && catalog.isLive;
+    final kind = category.kind;
     context.push(
       AppRoutes.products,
       extra: ProductListArgs(
         title: category.label,
-        products: HomeCatalog.inCategory(category.kind),
+        products: live ? const [] : HomeCatalog.inCategory(kind),
+        load: live ? () => catalog.inCategory(kind) : null,
         emptyMessage:
             'No ${category.label.toLowerCase()} yet — check back soon.',
       ),
@@ -77,26 +100,49 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openFilter() async {
-    final applied = await showFilterSheet(context, initial: _filter);
+    final domain = _priceDomain;
+    final applied = await showFilterSheet(
+      context,
+      initial: _filter,
+      domain: domain,
+    );
     if (applied == null || !mounted) return;
     setState(() => _filter = applied);
     final p = applied.price;
+    final tags = applied.categories.isEmpty
+        ? ''
+        : ' · ${applied.categories.join(', ')}';
+    final prefix = currencyPrefix(domain.currency);
+    final range = '$prefix${p.start.round()} – $prefix${p.end.round()}$tags';
+    final catalog = _catalog;
+    if (catalog != null && catalog.isLive) {
+      // The server filters; the count isn't known until it answers.
+      context.push(
+        AppRoutes.products,
+        extra: ProductListArgs(
+          title: 'Filtered results',
+          subtitle: range,
+          load: () => catalog.filtered(
+            min: p.start,
+            max: p.end,
+            categories: applied.categories,
+          ),
+          emptyMessage: 'Nothing matches these filters.',
+        ),
+      );
+      return;
+    }
     final products = HomeCatalog.filtered(
       min: p.start,
       max: p.end,
       categories: applied.categories,
     );
-    final tags = applied.categories.isEmpty
-        ? ''
-        : ' · ${applied.categories.join(', ')}';
     context.push(
       AppRoutes.products,
       extra: ProductListArgs(
         title: 'Filtered results',
         products: products,
-        subtitle:
-            '${products.length} items · '
-            '\$${p.start.round()} – \$${p.end.round()}$tags',
+        subtitle: '${products.length} items · $range',
         emptyMessage: 'Nothing matches these filters.',
       ),
     );
@@ -112,6 +158,14 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Card basket button: adds to the cart. Figma shows no feedback, so a
   /// brief snackbar confirms it (with a shortcut to the cart).
   void _addToCart(Product product) {
+    if (!product.isInStock) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('${product.name} is out of stock')),
+        );
+      return;
+    }
     context.read<CartCubit>().add(product);
     // Float above the bottom bar (and its raised Scan button).
     final aboveNav =
@@ -136,6 +190,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final navBottom = bottomInset + 12.h;
+    final catalog =
+        context.watch<CatalogCubit?>()?.state ?? CatalogCubit.demoState;
+    final featured = catalog.featured;
+    final newCollections = catalog.newCollections;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -197,20 +255,34 @@ class _HomeScreenState extends State<HomeScreen> {
                       SizedBox(height: 16.h), // categories end 325 → cards 341
                       SizedBox(
                         height: FeaturedProductCard.designHeight.w,
-                        child: PageView.builder(
-                          controller: _carousel,
-                          clipBehavior: Clip.none,
-                          itemCount: HomeCatalog.featured.length,
-                          itemBuilder: (context, i) => Center(
-                            child: FeaturedProductCard(
-                              product: HomeCatalog.featured[i],
-                              onAddToBasket: () =>
-                                  _addToCart(HomeCatalog.featured[i]),
-                              onTap: () =>
-                                  _openProduct(HomeCatalog.featured[i]),
+                        child: switch (catalog.status) {
+                          CatalogStatus.loading => const Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                          CatalogStatus.failed => _CatalogMessage(
+                            message:
+                                catalog.error ?? 'Could not load the store.',
+                            onRetry: () =>
+                                context.read<LiveSync?>()?.reloadCatalog() ??
+                                _catalog?.load(),
+                          ),
+                          CatalogStatus.ready when featured.isEmpty =>
+                            const _CatalogMessage(
+                              message: 'No featured products yet.',
+                            ),
+                          CatalogStatus.ready => PageView.builder(
+                            controller: _carousel,
+                            clipBehavior: Clip.none,
+                            itemCount: featured.length,
+                            itemBuilder: (context, i) => Center(
+                              child: FeaturedProductCard(
+                                product: featured[i],
+                                onAddToBasket: () => _addToCart(featured[i]),
+                                onTap: () => _openProduct(featured[i]),
+                              ),
                             ),
                           ),
-                        ),
+                        },
                       ),
                       SizedBox(height: 69.h), // cards end 660 → section 729
                       _inset(
@@ -222,7 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               AppRoutes.products,
                               extra: ProductListArgs(
                                 title: 'All products',
-                                products: HomeCatalog.all,
+                                products: catalog.all,
                               ),
                             ),
                           ),
@@ -233,12 +305,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           padding: EdgeInsets.symmetric(horizontal: 24.w),
-                          itemCount: HomeCatalog.newCollections.length,
+                          itemCount: newCollections.length,
                           separatorBuilder: (_, __) => SizedBox(width: 10.w),
                           itemBuilder: (context, i) => CollectionCard(
-                            product: HomeCatalog.newCollections[i],
-                            onTap: () =>
-                                _openProduct(HomeCatalog.newCollections[i]),
+                            product: newCollections[i],
+                            onTap: () => _openProduct(newCollections[i]),
                           ),
                         ),
                       ),
@@ -280,6 +351,33 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _inset(Widget child) => Padding(
     padding: EdgeInsets.symmetric(horizontal: 24.w),
     child: child,
+  );
+}
+
+/// Loading failed / nothing to show in a catalog section (live builds).
+class _CatalogMessage extends StatelessWidget {
+  const _CatalogMessage({required this.message, this.onRetry});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: 48.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodySecondary,
+          ),
+          if (onRetry != null)
+            TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
+    ),
   );
 }
 

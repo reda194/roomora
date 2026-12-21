@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/currency.dart';
 
 /// Figma: price "Container" (1:8460) — 2px track (black@10%) across the
 /// full width, black active segment, 26px white thumbs with a 2px black
@@ -19,7 +20,11 @@ class PriceRangeSlider extends StatelessWidget {
     required this.max,
     required this.onChanged,
     this.step = 10,
+    this.currency = 'USD',
   });
+
+  /// Labels use this currency's prefix ($ for USD, `SAR ` for SAR).
+  final String currency;
 
   final RangeValues values;
   final double min;
@@ -30,7 +35,8 @@ class PriceRangeSlider extends StatelessWidget {
   static const double _designWidth = 380;
   static const double _thumbInset = 36.25;
 
-  static String format(double v) => '\$${v.round()}';
+  static String format(double v, [String currency = 'USD']) =>
+      '${currencyPrefix(currency)}${v.round()}';
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +68,10 @@ class PriceRangeSlider extends StatelessWidget {
                   min: min,
                   max: max,
                   divisions: ((max - min) / step).round(),
-                  labels: RangeLabels(format(values.start), format(values.end)),
+                  labels: RangeLabels(
+                    format(values.start, currency),
+                    format(values.end, currency),
+                  ),
                   onChanged: onChanged,
                 ),
               ),
@@ -80,7 +89,7 @@ class PriceRangeSlider extends StatelessWidget {
                       width: 80.w,
                       child: ExcludeSemantics(
                         child: Text(
-                          format(v),
+                          format(v, currency),
                           textAlign: TextAlign.center,
                           style: AppTextStyles.valueLabel,
                         ),

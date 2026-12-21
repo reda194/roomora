@@ -10,6 +10,60 @@ enum OrderStatus { inProgress, completed }
 /// [cancelled] is final and only possible from [atShop].
 enum OrderStage { atShop, onTheWay, delivered, cancelled }
 
+/// Server-side order data (backend `orders` table). Its presence marks an
+/// order as real: status comes from the server, and the synthetic
+/// courier timeline, tracking and cancellation are not offered.
+class ServerOrderInfo extends Equatable {
+  const ServerOrderInfo({
+    required this.orderNumber,
+    required this.status,
+    required this.grandTotal,
+    required this.currency,
+    this.subtotal = 0,
+    this.deliveryFee = 0,
+    this.discountTotal = 0,
+    this.taxTotal = 0,
+  });
+
+  final double subtotal;
+  final double deliveryFee;
+  final double discountTotal;
+  final double taxTotal;
+
+  final String orderNumber;
+
+  /// `placed`, `confirmed`, `processing`, `shipped`, `delivered`,
+  /// `cancelled` (backend check constraint).
+  final String status;
+
+  /// Total as calculated by the server.
+  final double grandTotal;
+  final String currency;
+
+  OrderStage get stage => switch (status) {
+    'shipped' => OrderStage.onTheWay,
+    'delivered' => OrderStage.delivered,
+    'cancelled' => OrderStage.cancelled,
+    _ => OrderStage.atShop,
+  };
+
+  /// Human label, e.g. "Processing".
+  String get statusLabel =>
+      status.isEmpty ? status : status[0].toUpperCase() + status.substring(1);
+
+  @override
+  List<Object?> get props => [
+    orderNumber,
+    status,
+    grandTotal,
+    currency,
+    subtotal,
+    deliveryFee,
+    discountTotal,
+    taxTotal,
+  ];
+}
+
 /// An order the user has placed.
 class PlacedOrder extends Equatable {
   const PlacedOrder({
@@ -19,7 +73,13 @@ class PlacedOrder extends Equatable {
     this.paidWith = '',
     this.deliveredAt,
     this.cancelledAt,
+    this.server,
   });
+
+  /// Set for orders loaded from the backend; `null` for demo orders.
+  final ServerOrderInfo? server;
+
+  bool get isServerOrder => server != null;
 
   /// Figma's timeline (02:50 → 03:20 → 03:45): the courier leaves the shop
   /// 30 min after the order is placed and delivers 25 min later.
@@ -40,7 +100,8 @@ class PlacedOrder extends Equatable {
   /// Set when the user cancelled the order.
   final DateTime? cancelledAt;
 
-  bool get isCancelled => cancelledAt != null;
+  bool get isCancelled =>
+      cancelledAt != null || server?.stage == OrderStage.cancelled;
 
   DateTime get pickupAt => placedAt.add(pickupAfter);
 
@@ -48,6 +109,7 @@ class PlacedOrder extends Equatable {
   DateTime get arrivalAt => deliveredAt ?? placedAt.add(deliveryAfter);
 
   OrderStage stageAt(DateTime now) {
+    if (server case final s?) return s.stage;
     if (cancelledAt != null) return OrderStage.cancelled;
     if (deliveredAt != null || !now.isBefore(arrivalAt)) {
       return OrderStage.delivered;
@@ -61,8 +123,13 @@ class PlacedOrder extends Equatable {
     _ => OrderStatus.inProgress,
   };
 
-  /// Orders can be cancelled until the courier picks them up.
-  bool canCancelAt(DateTime now) => stageAt(now) == OrderStage.atShop;
+  /// Demo orders can be cancelled until the courier picks them up. Server
+  /// orders cannot: the backend has no cancellation endpoint yet.
+  bool canCancelAt(DateTime now) =>
+      server == null && stageAt(now) == OrderStage.atShop;
+
+  /// Live tracking needs courier data the backend does not provide.
+  bool get canTrack => server == null;
 
   PlacedOrder _delivered(DateTime at) => PlacedOrder(
     id: id,
@@ -88,6 +155,7 @@ class PlacedOrder extends Equatable {
     paidWith,
     deliveredAt,
     cancelledAt,
+    server,
   ];
 }
 
@@ -148,8 +216,11 @@ class OrdersCubit extends Cubit<List<PlacedOrder>> {
     return true;
   }
 
-  /// Forgets every order (account deletion).
+  /// Forgets every order (account deletion / sign-out).
   void clear() => emit(const []);
+
+  /// Replaces the list with orders loaded from the server.
+  void replaceAll(List<PlacedOrder> orders) => emit(List.unmodifiable(orders));
 
   /// Confirms delivery now (moves the order to "Order completed").
   void markCompleted(String id) => emit(

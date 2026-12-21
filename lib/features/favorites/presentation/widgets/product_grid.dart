@@ -130,6 +130,9 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final grid = product.gridImage;
     if (grid != null) {
+      if (ProductPhoto.isNetwork(grid)) {
+        return ProductPhoto(grid, fit: BoxFit.fill);
+      }
       return Image.asset(grid, fit: BoxFit.fill, excludeFromSemantics: true);
     }
     return ClipRRect(

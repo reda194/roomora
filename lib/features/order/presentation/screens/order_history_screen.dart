@@ -75,8 +75,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     }
   }
 
-  void _trackNow(PlacedOrder order) =>
-      context.push(AppRoutes.trackOrder, extra: order);
+  /// Server orders have no live tracking yet; their details show the
+  /// status reported by the backend instead.
+  void _trackNow(PlacedOrder order) => context.push(
+    order.canTrack ? AppRoutes.trackOrder : AppRoutes.orderDetails,
+    extra: order,
+  );
 
   void _back() {
     if (context.canPop()) {
@@ -232,6 +236,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   /// Not in Figma: a line above an order's cards when it's a cart order
   /// ("3 items · \$447.80") or was cancelled.
   static String? _caption(PlacedOrder o) {
+    if (o.server case final s?) {
+      // Server orders: number, status and the server-calculated total.
+      return '#${s.orderNumber} · ${s.statusLabel} · '
+          '${o.order.itemCount} ${o.order.itemCount == 1 ? 'item' : 'items'}'
+          ' · ${formatMoney(s.grandTotal, s.currency)}';
+    }
     final parts = [
       if (o.isCancelled) 'Cancelled',
       if (o.order.lines.length > 1)

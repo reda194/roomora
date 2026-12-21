@@ -175,7 +175,10 @@ class OrderDetailsScreen extends StatelessWidget {
                                     title: 'Promo/voucher',
                                     body: '${v.code} · ${v.title}',
                                   ),
-                                OrderSummary(order: placed.order),
+                                OrderSummary(
+                                  order: placed.order,
+                                  server: placed.server,
+                                ),
                               ],
                             ),
                           ),
@@ -190,42 +193,53 @@ class OrderDetailsScreen extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: switch (stage) {
-                              OrderStage.delivered => [
-                                PrimaryButton(
-                                  label: 'Buy Again',
-                                  onPressed: buyAgain,
-                                ),
-                                SizedBox(height: 16.h),
-                                SecondaryButton(
-                                  label: 'View Tracking',
-                                  onPressed: track,
-                                ),
-                              ],
-                              OrderStage.cancelled => [
-                                PrimaryButton(
-                                  label: 'Buy Again',
-                                  onPressed: buyAgain,
-                                ),
-                              ],
-                              OrderStage.atShop => [
-                                PrimaryButton(
-                                  label: 'Track Order',
-                                  onPressed: track,
-                                ),
-                                SizedBox(height: 16.h),
-                                SecondaryButton(
-                                  label: 'Cancel Order',
-                                  onPressed: cancel,
-                                ),
-                              ],
-                              OrderStage.onTheWay => [
-                                PrimaryButton(
-                                  label: 'Track Order',
-                                  onPressed: track,
-                                ),
-                              ],
-                            },
+                            children: placed.isServerOrder
+                                ? [
+                                    // No tracking/cancel endpoints yet.
+                                    Text(
+                                      'Tracking and cancellation are not '
+                                      'available in the app yet. Contact '
+                                      'the store about this order.',
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.bodySecondary,
+                                    ),
+                                  ]
+                                : switch (stage) {
+                                    OrderStage.delivered => [
+                                      PrimaryButton(
+                                        label: 'Buy Again',
+                                        onPressed: buyAgain,
+                                      ),
+                                      SizedBox(height: 16.h),
+                                      SecondaryButton(
+                                        label: 'View Tracking',
+                                        onPressed: track,
+                                      ),
+                                    ],
+                                    OrderStage.cancelled => [
+                                      PrimaryButton(
+                                        label: 'Buy Again',
+                                        onPressed: buyAgain,
+                                      ),
+                                    ],
+                                    OrderStage.atShop => [
+                                      PrimaryButton(
+                                        label: 'Track Order',
+                                        onPressed: track,
+                                      ),
+                                      SizedBox(height: 16.h),
+                                      SecondaryButton(
+                                        label: 'Cancel Order',
+                                        onPressed: cancel,
+                                      ),
+                                    ],
+                                    OrderStage.onTheWay => [
+                                      PrimaryButton(
+                                        label: 'Track Order',
+                                        onPressed: track,
+                                      ),
+                                    ],
+                                  },
                           ),
                         ),
                       ],
@@ -241,6 +255,11 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 
   static String _statusText(PlacedOrder o, DateTime now) {
+    // Server orders: the backend's status, no synthetic arrival time.
+    if (o.server case final s?) {
+      return '${s.statusLabel} · order #${s.orderNumber} · '
+          'placed ${formatDate(o.placedAt)}, ${formatClock(o.placedAt)}';
+    }
     final arrival = formatClock(o.arrivalAt);
     return switch (o.stageAt(now)) {
       OrderStage.atShop => 'Preparing at the shop · arriving $arrival',

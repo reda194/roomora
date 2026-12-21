@@ -14,6 +14,8 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
 import '../../../cart/presentation/cubit/cart_cubit.dart';
+import '../../../address/presentation/cubit/address_book_cubit.dart';
+import '../../../address/presentation/models/shipping_address.dart';
 import '../../../order/presentation/order_placement.dart';
 import '../../../payment/presentation/widgets/payment_method_sheet.dart';
 import '../../../address/presentation/widgets/address_sheet.dart';
@@ -52,6 +54,18 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   late CheckoutOrder _order = widget.order;
 
+  @override
+  void initState() {
+    super.initState();
+    // Live builds use the user's own addresses, never the Figma sample.
+    if (!isOrderingAvailable(context)) {
+      final saved = context.read<AddressBookCubit>().state;
+      _order = _order.withAddress(
+        saved.isEmpty ? ShippingAddress.none : saved.first,
+      );
+    }
+  }
+
   void _setQuantity(String productId, int q) {
     setState(() => _order = _order.withLineQuantity(productId, q));
     // Keep the cart in step when checking out the cart.
@@ -79,6 +93,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _selectVoucher() async {
+    if (!isOrderingAvailable(context)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Vouchers aren’t available yet.')),
+        );
+      return;
+    }
     final result = await showVoucherSheet(
       context,
       subtotal: _order.subtotal,
@@ -96,6 +118,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// Opens the Payment Method sheet (Figma 1:8821): pay with a saved method
   /// → Order Successful; "Add Payment Method" → the card form (1:8984).
   Future<void> _selectPayment() async {
+    if (!isOrderingAvailable(context)) {
+      await showOrderingUnavailable(context);
+      return;
+    }
     final result = await showPaymentMethodSheet(context);
     if (!mounted || result == null) return;
     switch (result) {

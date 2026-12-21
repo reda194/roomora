@@ -18,15 +18,65 @@ class Product {
     this.rating = 4.8,
     this.reviewCount = 251,
     this.seller = Seller.placeholder,
-  });
+    this.currency = 'USD',
+  }) : stockQuantity = null,
+       slug = null,
+       categoryId = null,
+       isFeatured = false,
+       isLive = false;
+
+  /// A catalog product from the backend. Reviews and sellers are not part
+  /// of the backend model, so they are absent rather than placeholders.
+  const Product.live({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.image,
+    required this.currency,
+    required int this.stockQuantity,
+    required String this.slug,
+    this.gridImage,
+    this.category = CategoryKind.armchair,
+    this.categoryId,
+    this.description,
+    this.isFeatured = false,
+  }) : imageFrame = null,
+       detailImageFrame = null,
+       rating = null,
+       reviewCount = null,
+       seller = null,
+       isLive = true;
 
   final String id;
   final String name;
 
-  /// Price in USD.
+  /// Price in [currency].
   final double price;
 
-  /// Transparent cut-out product photo.
+  /// ISO 4217 code; demo fixtures are USD, the live catalog is SAR.
+  final String currency;
+
+  /// Units in stock from the backend; `null` for demo fixtures (unlimited).
+  /// Checkout must still re-check stock on the server.
+  final int? stockQuantity;
+
+  bool get isInStock => stockQuantity == null || stockQuantity! > 0;
+
+  /// Backend slug. Equal to the old Flutter demo id, so locally saved
+  /// carts/favorites can be matched to server products.
+  final String? slug;
+
+  /// Backend category UUID (live products only).
+  final String? categoryId;
+
+  /// From the backend catalog (vs. a Figma demo fixture).
+  final bool isLive;
+
+  /// Marked featured in the backend catalog (Home carousel).
+  final bool isFeatured;
+
+  /// Transparent cut-out product photo: an asset path, or an https URL for
+  /// live products.
   final String image;
 
   /// Art direction from Figma: where the photo sits in its list/card slot,
@@ -48,20 +98,25 @@ class Product {
   /// Long description; falls back to the Figma copy with this name.
   final String? description;
 
-  final double rating;
-  final int reviewCount;
-  final Seller seller;
+  /// Demo-only review data; `null` for live products (no reviews backend).
+  final double? rating;
+  final int? reviewCount;
 
-  String get formattedPrice => formatUsd(price);
+  /// Demo-only seller; `null` for live products (no sellers backend).
+  final Seller? seller;
 
-  /// Placeholder until the catalog API provides real copy (Figma text with
-  /// the product name substituted).
-  String get displayDescription =>
-      description ??
-      'Elevate your home with the $name – built for style, comfort, and '
-          'durability. With plush cushions, UV-resistant fabric, and an '
-          'adjustable reclining back, it’s perfect for indoor or outdoor '
-          'lounging, offering lasting support and timeless elegance.';
+  String get formattedPrice => formatMoney(price, currency);
+
+  /// Live products show only real copy (empty when the catalog has none);
+  /// demo fixtures fall back to the Figma text with the name substituted.
+  String get displayDescription {
+    if (description case final d?) return d;
+    if (isLive) return '';
+    return 'Elevate your home with the $name – built for style, comfort, and '
+        'durability. With plush cushions, UV-resistant fabric, and an '
+        'adjustable reclining back, it’s perfect for indoor or outdoor '
+        'lounging, offering lasting support and timeless elegance.';
+  }
 }
 
 /// Shop/designer shown on the product Details screen.

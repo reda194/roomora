@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
+import '../../../../core/backend/auth_service.dart';
+import '../../../../core/backend/live_backend.dart';
+import '../../../../core/widgets/app_message.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -33,6 +36,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _password = TextEditingController();
   late final Listenable _form = Listenable.merge([_account, _password]);
   String? _error;
+  bool _busy = false;
 
   bool get _isComplete =>
       _account.text.trim().isNotEmpty && _password.text.isNotEmpty;
@@ -44,9 +48,11 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_isComplete) return;
+  Future<void> _submit() async {
+    if (!_isComplete || _busy) return;
     FocusScope.of(context).unfocus();
+    final live = LiveBackend.maybeOf(context);
+    if (live != null) return _signInLive(live);
     final error = context.read<AuthCubit>().signIn(
       _account.text,
       _password.text,
@@ -63,6 +69,45 @@ class _SignInScreenState extends State<SignInScreen> {
               'characters.',
       };
     });
+  }
+
+  /// Email + password against Supabase Auth (phone sign-in is not
+  /// enabled on the backend).
+  Future<void> _signInLive(LiveBackend live) async {
+    final email = _account.text.trim();
+    if (!AuthService.isValidEmail(email)) {
+      setState(() => _error = 'Enter the email address of your account.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await live.auth.signIn(email, _password.text);
+      if (mounted) context.go(AppRoutes.home);
+    } on AuthFailure catch (e) {
+      if (!mounted) return;
+      if (e.needsVerification) {
+        // Unconfirmed account: send a fresh code and verify it.
+        try {
+          await live.auth.resendSignUpCode(email);
+        } on AuthFailure {
+          // The verification screen offers "Resend" as well.
+        }
+        if (mounted) context.push(AppRoutes.verification, extra: email);
+        return;
+      }
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _social(String provider) {
+    if (LiveBackend.maybeOf(context) != null) {
+      showNotAvailableYet(context, '$provider sign-in');
+    }
   }
 
   @override
@@ -151,7 +196,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     listenable: _form,
                     builder: (context, _) => PrimaryButton(
                       label: 'Sign In',
-                      onPressed: _isComplete ? _submit : null,
+                      onPressed: _isComplete && !_busy ? _submit : null,
                     ),
                   ),
                   SizedBox(height: 36.h),
@@ -161,14 +206,14 @@ class _SignInScreenState extends State<SignInScreen> {
                     iconAsset: AppAssets.google,
                     label: 'Sign In with Google',
                     // TODO: integrate Google Sign-In.
-                    onPressed: () {},
+                    onPressed: () => _social('Google'),
                   ),
                   SizedBox(height: 15.h),
                   SocialButton(
                     iconAsset: AppAssets.facebook,
                     label: 'Sign In with Facebook',
                     // TODO: integrate Facebook Login.
-                    onPressed: () {},
+                    onPressed: () => _social('Facebook'),
                   ),
                   SizedBox(height: 24.h),
                   AuthSwitchLink(

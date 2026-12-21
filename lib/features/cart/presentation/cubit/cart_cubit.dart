@@ -69,4 +69,7 @@ class CartCubit extends Cubit<List<CartItem>> {
       emit(List.unmodifiable(state.where((i) => i.product.id != productId)));
 
   void clear() => emit(const []);
+
+  /// Replaces the cart (e.g. with the server copy after sign-in).
+  void replaceAll(List<CartItem> items) => emit(List.unmodifiable(items));
 }

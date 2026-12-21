@@ -51,6 +51,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   /// Adds the product to the cart, then continues to Checkout for it (the
   /// next screen in the Figma flow).
   void _addToCart() {
+    if (!_product.isInStock) return;
     context.read<CartCubit>().add(_product);
     context.push(AppRoutes.checkout, extra: _product);
   }
@@ -91,7 +92,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         ),
                         TopAlignedBox(
                           minHeight: 34.h, // rating 518 → description 552
-                          child: _Rating(product: _product),
+                          // Live products have no reviews backend: the
+                          // slot shows real stock instead of a placeholder.
+                          child: _product.rating != null
+                              ? _Rating(product: _product)
+                              : _StockStatus(product: _product),
                         ),
                         TopAlignedBox(
                           minHeight: 131.h, // description 552 → seller 683
@@ -102,15 +107,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             style: AppTextStyles.description,
                           ),
                         ),
-                        TopAlignedBox(
-                          minHeight: 56.h, // seller 683 → divider 739
-                          child: _SellerRow(
-                            seller: _product.seller,
-                            following: _following,
-                            onFollow: () =>
-                                setState(() => _following = !_following),
+                        if (_product.seller case final seller?)
+                          TopAlignedBox(
+                            minHeight: 56.h, // seller 683 → divider 739
+                            child: _SellerRow(
+                              seller: seller,
+                              following: _following,
+                              onFollow: () =>
+                                  setState(() => _following = !_following),
+                            ),
                           ),
-                        ),
                         SvgPicture.asset(
                           AppAssets.dividerFaint,
                           width: double.infinity,
@@ -133,7 +139,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   ),
                   child: _PriceBar(
                     price: _product.formattedPrice,
-                    onAddToCart: _addToCart,
+                    onAddToCart: _product.isInStock ? _addToCart : null,
+                    label: _product.isInStock ? 'Add to Cart' : 'Out of Stock',
                   ),
                 ),
               ],
@@ -164,7 +171,7 @@ class _ImageCard extends StatelessWidget {
             ? FramedImage(asset: product.image, frame: frame)
             : Padding(
                 padding: EdgeInsets.all(24.w),
-                child: Image.asset(product.image, fit: BoxFit.contain),
+                child: ProductPhoto(product.image),
               ),
       ),
     );
@@ -179,8 +186,9 @@ class _Rating extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rating = product.rating ?? 0;
     return Semantics(
-      label: 'Rated ${product.rating} from ${product.reviewCount} reviews',
+      label: 'Rated $rating from ${product.reviewCount} reviews',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -189,7 +197,7 @@ class _Rating extends StatelessWidget {
           SizedBox(width: 8.w),
           Text.rich(
             TextSpan(
-              text: product.rating.toStringAsFixed(1),
+              text: rating.toStringAsFixed(1),
               style: AppTextStyles.ratingValue,
               children: [
                 TextSpan(
@@ -202,6 +210,27 @@ class _Rating extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Stock line for live products, from the backend's stock quantity.
+class _StockStatus extends StatelessWidget {
+  const _StockStatus({required this.product});
+
+  static const int lowStock = 5;
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final stock = product.stockQuantity;
+    final (text, color) = switch (stock) {
+      null => ('In stock', AppColors.textSecondary),
+      <= 0 => ('Out of stock', AppColors.error),
+      < lowStock => ('Only $stock left', AppColors.error),
+      _ => ('In stock', AppColors.textSecondary),
+    };
+    return Text(text, style: AppTextStyles.ratingValue.copyWith(color: color));
   }
 }
 
@@ -294,10 +323,17 @@ class _SellerRow extends StatelessWidget {
 /// "Price" (14/1.8, 40%) over the price (SemiBold 24); 179x56 black
 /// "Add to Cart" pill with a 24px bag icon, 10 gap, Regular 16 label.
 class _PriceBar extends StatelessWidget {
-  const _PriceBar({required this.price, required this.onAddToCart});
+  const _PriceBar({
+    required this.price,
+    required this.onAddToCart,
+    this.label = 'Add to Cart',
+  });
 
   final String price;
-  final VoidCallback onAddToCart;
+
+  /// `null` disables the button (e.g. out of stock).
+  final VoidCallback? onAddToCart;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +371,7 @@ class _PriceBar extends StatelessWidget {
                   height: 24.w,
                 ),
                 SizedBox(width: 10.w),
-                Text('Add to Cart', style: AppTextStyles.buttonRegular),
+                Text(label, style: AppTextStyles.buttonRegular),
               ],
             ),
           ),

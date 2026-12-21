@@ -68,6 +68,13 @@ class CheckoutOrder extends Equatable {
   final bool fromCart;
 
   int get itemCount => lines.fold(0, (sum, l) => sum + l.quantity);
+
+  /// Currency of the lines (one catalog currency; USD for demo fixtures).
+  String get currency => lines.isEmpty ? 'USD' : lines.first.product.currency;
+
+  /// Contains live catalog products: delivery, vouchers and the total are
+  /// decided by the server, so they are not computed on the device.
+  bool get isLive => lines.any((l) => l.product.isLive);
   double get subtotal => lines.fold(0, (sum, l) => sum + l.lineTotal);
   double get deliveryFee => DeliveryPolicy.feeFor(subtotal);
 

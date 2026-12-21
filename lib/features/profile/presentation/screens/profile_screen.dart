@@ -1,3 +1,6 @@
+import '../../../../core/widgets/app_message.dart';
+import '../../../../core/backend/live_backend.dart';
+import '../../../../core/backend/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -117,7 +120,19 @@ class ProfileScreen extends StatelessWidget {
             confirmLabel: 'Sign Out',
           );
           if (!ok || !context.mounted) return;
-          context.read<AuthCubit>().signOut();
+          if (LiveBackend.maybeOf(context) case final live?) {
+            // Ends the session (and clears secure storage); LiveSync
+            // then clears account data from memory.
+            try {
+              await live.auth.signOut();
+            } on AuthFailure catch (e) {
+              if (context.mounted) showAppMessage(context, e.message);
+              return;
+            }
+            if (!context.mounted) return;
+          } else {
+            context.read<AuthCubit>().signOut();
+          }
           context.go(AppRoutes.signIn);
         },
       ),
@@ -230,7 +245,12 @@ class _UserSummary extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  user.fullName,
+                  // Live guests / accounts without a name yet.
+                  user.fullName.isNotEmpty
+                      ? user.fullName
+                      : user.email.isNotEmpty
+                      ? user.email
+                      : 'Guest',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.fieldLabel,

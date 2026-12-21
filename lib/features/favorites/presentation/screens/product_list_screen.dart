@@ -7,6 +7,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/glass_app_bar.dart';
+import '../../../../core/backend/api_client.dart';
 import '../../../home/presentation/models/home_models.dart';
 import '../widgets/product_grid.dart';
 
@@ -14,13 +15,20 @@ import '../widgets/product_grid.dart';
 class ProductListArgs {
   const ProductListArgs({
     required this.title,
-    required this.products,
+    this.products = const [],
+    this.load,
     this.subtitle,
     this.emptyMessage = 'Nothing here yet — check back soon.',
   });
 
   final String title;
+
+  /// A ready list (demo fixtures).
   final List<Product> products;
+
+  /// Fetches the list from the backend instead (live builds); the screen
+  /// shows loading, empty and error (with retry) states.
+  final Future<List<Product>> Function()? load;
 
   /// e.g. "6 items", or the active filter.
   final String? subtitle;
@@ -29,18 +37,69 @@ class ProductListArgs {
 
 /// A titled product grid — not in Figma; the Favorites layout (1:9406)
 /// reused for search results, "See all", category chips and filters.
-class ProductListScreen extends StatelessWidget {
+class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key, required this.args});
 
   final ProductListArgs args;
 
   @override
+  State<ProductListScreen> createState() => _ProductListScreenState();
+}
+
+class _ProductListScreenState extends State<ProductListScreen> {
+  Future<List<Product>>? _future;
+
+  ProductListArgs get args => widget.args;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = args.load?.call();
+  }
+
+  void _retry() => setState(() => _future = args.load?.call());
+
+  @override
   Widget build(BuildContext context) {
+    final future = _future;
+    if (future == null) return _buildWith(context, args.products);
+    return FutureBuilder<List<Product>>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _buildWith(
+            context,
+            const [],
+            message: errorMessage(snapshot.error),
+            onRetry: _retry,
+          );
+        }
+        if (!snapshot.hasData) {
+          return _buildWith(context, const [], loading: true);
+        }
+        return _buildWith(context, snapshot.data!);
+      },
+    );
+  }
+
+  /// User-facing text for a failed load (never raw exception text).
+  static String errorMessage(Object? error) => error is ApiException
+      ? error.userMessage
+      : 'Could not load products. Try again.';
+
+  Widget _buildWith(
+    BuildContext context,
+    List<Product> products, {
+    bool loading = false,
+    String? message,
+    VoidCallback? onRetry,
+  }) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final subtitle =
-        args.subtitle ??
-        '${args.products.length} '
-            '${args.products.length == 1 ? 'item' : 'items'}';
+    final subtitle = loading || message != null
+        ? ''
+        : args.subtitle ??
+              '${products.length} '
+                  '${products.length == 1 ? 'item' : 'items'}';
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -78,14 +137,26 @@ class ProductListScreen extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: args.products.isEmpty
+                  child: loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : products.isEmpty
                       ? Center(
                           child: Padding(
                             padding: EdgeInsets.symmetric(horizontal: 48.w),
-                            child: Text(
-                              args.emptyMessage,
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.bodySecondary,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  message ?? args.emptyMessage,
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.bodySecondary,
+                                ),
+                                if (onRetry != null)
+                                  TextButton(
+                                    onPressed: onRetry,
+                                    child: const Text('Try again'),
+                                  ),
+                              ],
                             ),
                           ),
                         )
@@ -99,7 +170,7 @@ class ProductListScreen extends StatelessWidget {
                             bottomInset + 16.h,
                           ),
                           child: ProductGrid(
-                            products: args.products,
+                            products: products,
                             onOpen: (p) => context.push(
                               AppRoutes.productDetails,
                               extra: p,

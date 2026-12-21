@@ -72,6 +72,11 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   }
 
   void _checkout() {
+    // No payment provider is integrated in live builds; never simulate one.
+    if (!isOrderingAvailable(context)) {
+      showOrderingUnavailable(context);
+      return;
+    }
     if (!_card.isValid(now: widget.now)) return;
     FocusScope.of(context).unfocus();
     final order = widget.order;

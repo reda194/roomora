@@ -1,3 +1,5 @@
+import '../../../../core/widgets/app_message.dart';
+import '../../../../core/backend/live_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,17 +30,35 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   final _street = TextEditingController();
   final _city = TextEditingController();
   final _phone = TextEditingController();
+  final _recipient = TextEditingController();
+  bool _busy = false;
 
   late final Listenable _form = Listenable.merge([
     _label,
     _street,
     _city,
     _phone,
+    _recipient,
   ]);
+
+  /// Live builds save to the backend, which requires a recipient and a
+  /// phone number for every delivery address.
+  late final LiveBackend? _live = LiveBackend.maybeOf(context);
+
+  @override
+  void initState() {
+    super.initState();
+    if (LiveBackend.maybeOf(context) != null) {
+      _recipient.text = context.read<UserProfileCubit>().state.fullName;
+    }
+  }
 
   /// Label, street and city are required; the phone is optional but must
   /// look like a phone number when given.
   bool get _isValid =>
+      (_live == null ||
+          (_recipient.text.trim().isNotEmpty &&
+              UserProfile.isValidPhone(_phone.text))) &&
       _label.text.trim().isNotEmpty &&
       _street.text.trim().isNotEmpty &&
       _city.text.trim().isNotEmpty &&
@@ -50,13 +70,15 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     _street.dispose();
     _city.dispose();
     _phone.dispose();
+    _recipient.dispose();
     super.dispose();
   }
 
-  void _save() {
-    if (!_isValid) return;
+  Future<void> _save() async {
+    if (!_isValid || _busy) return;
     FocusScope.of(context).unfocus();
-    // TODO: save to the account API once it exists.
+    final live = _live;
+    if (live != null) return _saveLive(live);
     final address = context.read<AddressBookCubit>().add(
       label: _label.text,
       street: _street.text,
@@ -64,6 +86,35 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       phone: _phone.text,
     );
     context.pop(address);
+  }
+
+  Future<void> _saveLive(LiveBackend live) async {
+    final userId = live.userId;
+    if (userId == null) {
+      showAppMessage(context, 'Sign in to save delivery addresses.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final address = await live.userData.addAddress(
+        userId,
+        label: _label.text,
+        recipientName: _recipient.text,
+        phone: _phone.text,
+        countryCode: live.config.countryCode,
+        city: _city.text,
+        street: _street.text,
+      );
+      if (!mounted) return;
+      context.read<AddressBookCubit>().addSaved(address);
+      context.pop(address);
+    } on Exception {
+      if (mounted) {
+        showAppMessage(context, 'Could not save the address. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -93,6 +144,19 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                         children: [
                           GlassAppBar.slot,
                           SizedBox(height: 24.h),
+                          if (_live != null) ...[
+                            LabeledField(
+                              label: 'Recipient name',
+                              field: AppTextField(
+                                controller: _recipient,
+                                hintText: 'Who receives the delivery',
+                                textInputAction: TextInputAction.next,
+                                textCapitalization: TextCapitalization.words,
+                                autofillHints: const [AutofillHints.name],
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                          ],
                           LabeledField(
                             label: 'Address label',
                             field: AppTextField(
@@ -118,7 +182,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                           ),
                           SizedBox(height: 16.h),
                           LabeledField(
-                            label: 'City, state & ZIP',
+                            label: _live != null ? 'City' : 'City, state & ZIP',
                             field: AppTextField(
                               controller: _city,
                               hintText: 'e.g. New York City TX 88212',
@@ -129,7 +193,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                           ),
                           SizedBox(height: 16.h),
                           LabeledField(
-                            label: 'Phone number (optional)',
+                            label: _live != null
+                                ? 'Phone number'
+                                : 'Phone number (optional)',
                             field: AppTextField(
                               controller: _phone,
                               hintText: 'For the courier',
@@ -163,7 +229,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                     listenable: _form,
                     builder: (context, _) => PrimaryButton(
                       label: 'Save Address',
-                      onPressed: _isValid ? _save : null,
+                      onPressed: _isValid && !_busy ? _save : null,
                     ),
                   ),
                 ),

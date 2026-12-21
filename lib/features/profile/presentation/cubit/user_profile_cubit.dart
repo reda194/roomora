@@ -18,6 +18,14 @@ class UserProfile extends Equatable {
     phone: '802-508-7676',
   );
 
+  /// Signed out / not loaded yet (live builds never show the placeholder).
+  static const empty = UserProfile(
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+  );
+
   final String firstName;
   final String lastName;
   final String email;

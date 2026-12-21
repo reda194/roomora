@@ -1,3 +1,6 @@
+import '../../../../core/widgets/app_message.dart';
+import '../../../../core/backend/live_backend.dart';
+import '../../../../core/backend/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -73,10 +76,28 @@ class _PasswordSecurityScreenState extends State<PasswordSecurityScreen> {
     }
   }
 
-  void _update() {
-    if (!_isPasswordValid) return;
+  bool _busy = false;
+
+  Future<void> _update() async {
+    if (!_isPasswordValid || _busy) return;
     FocusScope.of(context).unfocus();
-    // TODO: verify the old password and update it via the account API.
+    final live = LiveBackend.maybeOf(context);
+    if (live != null) {
+      setState(() => _busy = true);
+      try {
+        await live.auth.changePassword(
+          currentPassword: _old.text,
+          newPassword: _new.text,
+        );
+      } on AuthFailure catch (e) {
+        if (mounted) showAppMessage(context, e.message);
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+      showAppMessage(context, 'Password updated.');
+    }
     _back();
   }
 
@@ -178,6 +199,16 @@ class _PasswordSecurityScreenState extends State<PasswordSecurityScreen> {
   }
 
   Future<void> _deleteAccount() async {
+    // The backend has no account-deletion endpoint yet; wiping only
+    // this device would wrongly suggest the account is gone.
+    if (LiveBackend.maybeOf(context) != null) {
+      showAppMessage(
+        context,
+        'Account deletion isn’t available in the app yet. Contact '
+        'support to delete your account.',
+      );
+      return;
+    }
     final ok = await showConfirmSheet(
       context,
       title: 'Delete your account?',

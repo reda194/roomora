@@ -40,6 +40,31 @@ class AppPersistence {
   static Future<AppPersistence> load() async =>
       AppPersistence(await SharedPreferences.getInstance());
 
+  /// Account data the demo kept on the device. Live builds keep it on the
+  /// server instead (session in secure storage), so it is removed here.
+  static const _accountKeys = [
+    'auth',
+    'cart',
+    'favorites',
+    'addresses',
+    'orders',
+    'chats',
+    'profile',
+  ];
+
+  /// Live builds: carry a cart saved by a previous (demo) build over as the
+  /// guest cart — its ids are catalog slugs, which the live catalog still
+  /// matches — then delete the demo account data.
+  Future<void> migrateToLive({required String guestCartKey}) async {
+    final legacyCart = _prefs.getString('${_prefix}cart');
+    if (legacyCart != null && !_prefs.containsKey(guestCartKey)) {
+      await _prefs.setString(guestCartKey, legacyCart);
+    }
+    for (final key in _accountKeys) {
+      await _prefs.remove('$_prefix$key');
+    }
+  }
+
   // ── Cubits ──────────────────────────────────────────────────────────
 
   AuthCubit createAuth() => _track<AuthCubit, AuthState>(
@@ -144,15 +169,17 @@ class AppPersistence {
     );
   }
 
-  SearchHistoryCubit createSearchHistory() =>
-      _track<SearchHistoryCubit, List<String>>(
-        'search',
-        SearchHistoryCubit(
-          _read('search', (j) => [for (final t in j as List) t as String]) ??
-              SearchHistoryCubit.seed,
-        ),
-        (s) => s,
-      );
+  /// [fallback] is used on first launch (live builds pass none).
+  SearchHistoryCubit createSearchHistory({
+    List<String> fallback = SearchHistoryCubit.seed,
+  }) => _track<SearchHistoryCubit, List<String>>(
+    'search',
+    SearchHistoryCubit(
+      _read('search', (j) => [for (final t in j as List) t as String]) ??
+          fallback,
+    ),
+    (s) => s,
+  );
 
   UserProfileCubit createUserProfile() => _track<UserProfileCubit, UserProfile>(
     'profile',

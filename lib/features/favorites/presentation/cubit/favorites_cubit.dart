@@ -12,6 +12,9 @@ class FavoritesCubit extends Cubit<List<Product>> {
 
   void clear() => emit(const []);
 
+  /// Replaces the list (e.g. with the server copy after sign-in).
+  void replaceAll(List<Product> products) => emit(List.unmodifiable(products));
+
   /// Likes [product], or un-likes it if already liked.
   void toggle(Product product) => emit(
     List.unmodifiable(
