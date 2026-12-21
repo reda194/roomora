@@ -330,6 +330,40 @@ void main() {
     });
   });
 
+  group('CatalogRepository query limits', () {
+    test('cuts long searches and swaps a reversed price range', () async {
+      late Uri seen;
+      final repo = CatalogRepository(
+        _api((request) async {
+          seen = request.url;
+          return _json(_page([]));
+        }),
+      );
+      await repo.products(
+        query: '  ${'a' * 150}  ',
+        minPrice: 500,
+        maxPrice: 100,
+      );
+      expect(seen.queryParameters['q'], 'a' * CatalogRepository.maxQueryLength);
+      expect(seen.queryParameters['minPrice'], '100.0');
+      expect(seen.queryParameters['maxPrice'], '500.0');
+    });
+
+    test('leaves valid input untouched', () async {
+      late Uri seen;
+      final repo = CatalogRepository(
+        _api((request) async {
+          seen = request.url;
+          return _json(_page([]));
+        }),
+      );
+      await repo.products(query: '50%_off', minPrice: 10, maxPrice: 20);
+      expect(seen.queryParameters['q'], '50%_off');
+      expect(seen.queryParameters['minPrice'], '10.0');
+      expect(seen.queryParameters['maxPrice'], '20.0');
+    });
+  });
+
   group('CatalogCubit (live)', () {
     test('loads categories, products and featured from the API', () async {
       final cubit = CatalogCubit.live(

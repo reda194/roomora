@@ -62,23 +62,41 @@ class CatalogRepository {
     return categories;
   }
 
+  /// Longest search text the API accepts (`q`, 400 above it).
+  static const int maxQueryLength = 100;
+
   /// Every published product matching the filters (all pages).
+  ///
+  /// Inputs are kept within the API's rules instead of failing with a 400:
+  /// the search text is cut to [maxQueryLength] and a reversed price range
+  /// is swapped (the API rejects `minPrice > maxPrice`).
   Future<List<Product>> products({
     String? query,
     String? categoryId,
     double? minPrice,
     double? maxPrice,
     ProductSort sort = ProductSort.featured,
-  }) async => [
-    for (final json in await _allPages('products', {
-      'q': query?.trim(),
-      'categoryId': categoryId,
-      'minPrice': minPrice,
-      'maxPrice': maxPrice,
-      'sort': sort.value,
-    }))
-      parseProduct(json),
-  ];
+  }) async {
+    final q = query?.trim();
+    final (
+      low,
+      high,
+    ) = minPrice != null && maxPrice != null && minPrice > maxPrice
+        ? (maxPrice, minPrice)
+        : (minPrice, maxPrice);
+    return [
+      for (final json in await _allPages('products', {
+        'q': q != null && q.length > maxQueryLength
+            ? q.substring(0, maxQueryLength)
+            : q,
+        'categoryId': categoryId,
+        'minPrice': low,
+        'maxPrice': high,
+        'sort': sort.value,
+      }))
+        parseProduct(json),
+    ];
+  }
 
   /// One page, for capped lists (e.g. "New collections").
   Future<List<Product>> firstPage({
