@@ -226,6 +226,83 @@ void main() {
         expect(called, isFalse);
       },
     );
+
+    test('POST sends JSON, the token and extra headers', () async {
+      late http.Request seen;
+      final api = _api((request) async {
+        seen = request;
+        return _json({'id': 'order-1'}, 201);
+      }, token: 'user-token');
+      final result = await api.post(
+        'orders',
+        body: {
+          'items': [
+            {'productId': 'p1', 'quantity': 2},
+          ],
+        },
+        headers: {'Idempotency-Key': 'key-1'},
+        authenticated: true,
+      );
+      expect(result, {'id': 'order-1'});
+      expect(seen.method, 'POST');
+      expect(seen.url.toString(), '$_base/orders');
+      expect(seen.headers['Authorization'], 'Bearer user-token');
+      expect(seen.headers['Idempotency-Key'], 'key-1');
+      expect(seen.headers['Content-Type'], startsWith('application/json'));
+      expect(jsonDecode(seen.body), {
+        'items': [
+          {'productId': 'p1', 'quantity': 2},
+        ],
+      });
+    });
+
+    test('DELETE with 204 No Content resolves to an empty map', () async {
+      late http.Request seen;
+      final api = _api((request) async {
+        seen = request;
+        return http.Response('', 204);
+      }, token: 'user-token');
+      expect(await api.delete('me', authenticated: true), isEmpty);
+      expect(seen.method, 'DELETE');
+      expect(seen.url.toString(), '$_base/me');
+    });
+
+    test('keeps error details and maps the merged API codes', () async {
+      final api = _api(
+        (_) async => _json({
+          'error': {
+            'code': 'OUT_OF_STOCK',
+            'message': 'Not enough stock for a product in the order',
+            'details': {'productId': 'p1', 'requested': 3, 'available': 1},
+          },
+        }, 409),
+      );
+      await expectLater(
+        api.post('orders', body: const {}),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.code, 'code', 'OUT_OF_STOCK')
+              .having((e) => e.statusCode, 'status', 409)
+              .having((e) => e.details, 'details', {
+                'productId': 'p1',
+                'requested': 3,
+                'available': 1,
+              }),
+        ),
+      );
+      const unavailable = ApiException(
+        code: 'DATA_SOURCE_UNAVAILABLE',
+        message: 'The data source is not configured',
+        statusCode: 503,
+      );
+      expect(unavailable.userMessage, contains('temporarily unavailable'));
+      const limited = ApiException(
+        code: 'RATE_LIMITED',
+        message: 'ThrottlerException',
+        statusCode: 429,
+      );
+      expect(limited.userMessage, contains('Too many requests'));
+    });
   });
 
   group('CatalogRepository', () {
