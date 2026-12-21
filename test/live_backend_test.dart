@@ -503,7 +503,7 @@ void main() {
       await orders.close();
     });
 
-    testWidgets('checkout: no order is created, user is told so', (
+    testWidgets('checkout: cash on delivery, totals left to the server', (
       tester,
     ) async {
       final orders = OrdersCubit();
@@ -525,12 +525,11 @@ void main() {
       expect(find.text('Add a delivery address'), findsOneWidget);
       // Delivery and total are left to the server.
       expect(find.text('Set by the store'), findsWidgets);
-
-      // The footer button (the app bar title also reads 'Checkout').
-      await tester.tap(find.widgetWithText(PrimaryButton, 'Checkout'));
-      await tester.pumpAndSettle();
-      expect(find.text('Ordering opens soon'), findsOneWidget);
-      expect(orders.state, isEmpty, reason: 'nothing was ordered');
+      // The only payment method the backend takes; no card flow.
+      expect(find.text('Cash on delivery'), findsOneWidget);
+      expect(find.widgetWithText(PrimaryButton, 'Place Order'), findsOneWidget);
+      expect(orders.state, isEmpty, reason: 'nothing ordered until tapped');
+      // Placing orders is covered in live_checkout_test.dart.
       await orders.close();
     });
   });

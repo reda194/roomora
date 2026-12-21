@@ -189,7 +189,97 @@ class UserDataRepository {
     ], onConflict: 'user_id,product_id');
   }
 
-  // ── Orders (read-only; created only by a server checkout) ───────────
+  // ── Orders (created only by the server checkout) ────────────────────
+
+  /// `POST /v1/orders`: places [order] as cash on delivery. Only product ids,
+  /// quantities and the saved address id are sent; the server re-prices,
+  /// checks stock and decides the delivery fee and total.
+  ///
+  /// Reuse [idempotencyKey] when retrying the same order so it can never be
+  /// placed twice. Throws [ApiException] (e.g. `OUT_OF_STOCK`).
+  Future<PlacedOrder> placeOrder(
+    CheckoutOrder order, {
+    required String idempotencyKey,
+  }) async {
+    final quantities = <String, int>{};
+    for (final line in order.lines) {
+      quantities.update(
+        line.product.id,
+        (q) => q + line.quantity,
+        ifAbsent: () => line.quantity,
+      );
+    }
+    final json = await _api.post(
+      'orders',
+      body: {
+        'addressId': order.address.id,
+        'items': [
+          for (final e in quantities.entries)
+            {'productId': e.key, 'quantity': e.value},
+        ],
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+      authenticated: true,
+    );
+    return orderFromApi(json);
+  }
+
+  /// Maps an order as the API returns it (`POST /v1/orders`).
+  static PlacedOrder orderFromApi(Map<String, dynamic> json) {
+    final currency = (json['currency'] as String).trim();
+    final shipping = json['shipping'] as Map<String, dynamic>;
+    final items = (json['items'] as List).cast<Map<String, dynamic>>();
+    double number(Object? v) => (v as num).toDouble();
+    return PlacedOrder(
+      id: json['id'] as String,
+      placedAt: DateTime.parse(json['placedAt'] as String).toLocal(),
+      paidWith: json['paymentMethod'] == 'cash_on_delivery'
+          ? 'Cash on delivery'
+          : '',
+      server: ServerOrderInfo(
+        orderNumber: json['orderNumber'] as String,
+        status: json['status'] as String,
+        grandTotal: number(json['grandTotal']),
+        currency: currency,
+        subtotal: number(json['subtotal']),
+        deliveryFee: number(json['deliveryFee']),
+        discountTotal: number(json['discountTotal']),
+        taxTotal: number(json['taxTotal']),
+      ),
+      order: CheckoutOrder(
+        lines: [
+          for (final i in items)
+            OrderLine(
+              quantity: (i['quantity'] as int).clamp(
+                OrderLine.minQuantity,
+                OrderLine.maxQuantity,
+              ),
+              product: Product(
+                id: i['productId'] as String? ?? i['productName'] as String,
+                name: i['productName'] as String,
+                price: number(i['unitPrice']),
+                currency: currency,
+                image: i['imageUrl'] as String? ?? '',
+                rating: null,
+                reviewCount: null,
+                seller: null,
+              ),
+            ),
+        ],
+        address: ShippingAddress(
+          id: 'order-${json['id']}',
+          label: '',
+          recipientName: shipping['recipientName'] as String,
+          phone: shipping['phone'] as String,
+          countryCode: (shipping['countryCode'] as String).trim(),
+          city: shipping['city'] as String,
+          street: shipping['street'] as String,
+        ),
+      ),
+    );
+  }
+
+  // ── Order history ───────────────────────────────────────────────────
 
   Future<List<PlacedOrder>> orders(String userId) async {
     final rows = await _db

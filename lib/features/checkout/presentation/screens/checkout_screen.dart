@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,10 +7,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/backend/api_client.dart';
+import '../../../../core/backend/idempotency.dart';
+import '../../../../core/backend/live_backend.dart';
+import '../../../../core/backend/live_sync.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_message.dart';
 import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
@@ -54,11 +61,26 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   late CheckoutOrder _order = widget.order;
 
+  /// Sent with every attempt to place this exact order, so a retry after a
+  /// lost response returns the same order instead of placing a second one.
+  /// Cleared whenever the order changes (a different order needs a new key).
+  String? _idempotencyKey;
+
+  /// A live order is being placed: the button is disabled meanwhile.
+  bool _placing = false;
+
+  void _updateOrder(CheckoutOrder next) {
+    setState(() {
+      _order = next;
+      _idempotencyKey = null;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     // Live builds use the user's own addresses, never the Figma sample.
-    if (!isOrderingAvailable(context)) {
+    if (!isDemoCheckout(context)) {
       final saved = context.read<AddressBookCubit>().state;
       _order = _order.withAddress(
         saved.isEmpty ? ShippingAddress.none : saved.first,
@@ -67,7 +89,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   void _setQuantity(String productId, int q) {
-    setState(() => _order = _order.withLineQuantity(productId, q));
+    _updateOrder(_order.withLineQuantity(productId, q));
     // Keep the cart in step when checking out the cart.
     if (_order.fromCart) {
       context.read<CartCubit>().setQuantity(productId, q);
@@ -88,12 +110,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       selectedId: _order.address.id,
     );
     if (address != null && mounted) {
-      setState(() => _order = _order.withAddress(address));
+      _updateOrder(_order.withAddress(address));
     }
   }
 
   Future<void> _selectVoucher() async {
-    if (!isOrderingAvailable(context)) {
+    if (!isDemoCheckout(context)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -118,8 +140,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// Opens the Payment Method sheet (Figma 1:8821): pay with a saved method
   /// → Order Successful; "Add Payment Method" → the card form (1:8984).
   Future<void> _selectPayment() async {
-    if (!isOrderingAvailable(context)) {
-      await showOrderingUnavailable(context);
+    if (!isDemoCheckout(context)) {
+      showAppMessage(context, 'Orders are paid in cash on delivery.');
       return;
     }
     final result = await showPaymentMethodSheet(context);
@@ -139,8 +161,48 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  /// Checkout needs a payment method, so it opens the same sheet.
-  void _checkout() => _selectPayment();
+  /// Demo: checkout needs a payment method, so it opens the same sheet.
+  /// Live: places a cash-on-delivery order on the server.
+  void _checkout() {
+    if (isDemoCheckout(context)) {
+      _selectPayment();
+    } else {
+      _placeLiveOrder();
+    }
+  }
+
+  Future<void> _placeLiveOrder() async {
+    if (_placing) return;
+    final live = LiveBackend.maybeOf(context);
+    if (live == null) return;
+    if (!live.isSignedIn) {
+      showAppMessage(context, 'Sign in to place your order.');
+      context.push(AppRoutes.signIn);
+      return;
+    }
+    if (_order.address.isNone) {
+      showAppMessage(context, 'Add a delivery address to place your order.');
+      await _editAddress();
+      return;
+    }
+    final order = _order;
+    final key = _idempotencyKey ??= newIdempotencyKey();
+    setState(() => _placing = true);
+    try {
+      final placed = await placeLiveOrder(context, order, idempotencyKey: key);
+      if (!mounted) return;
+      // `go` replaces the checkout flow so back can't re-submit the order.
+      context.go(AppRoutes.orderSuccess, extra: placed);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _placing = false);
+      showAppMessage(context, checkoutErrorMessage(e, order));
+      if (e.code == 'OUT_OF_STOCK' || e.code == 'PRODUCT_UNAVAILABLE') {
+        // Show the current stock everywhere (product pages, cart).
+        unawaited(context.read<LiveSync?>()?.reloadCatalog());
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -209,6 +271,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
                             child: _SheetContent(
                               order: _order,
+                              paymentValue: isDemoCheckout(context)
+                                  ? null
+                                  : cashOnDeliveryLabel,
                               onEditAddress: _editAddress,
                               onSelectPayment: _selectPayment,
                               onSelectVoucher: _selectVoucher,
@@ -226,7 +291,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                           child: _CheckoutFooter(
                             order: _order,
-                            onCheckout: _checkout,
+                            label: isDemoCheckout(context)
+                                ? 'Checkout'
+                                : _placing
+                                ? 'Placing order…'
+                                : 'Place Order',
+                            onCheckout: _placing ? null : _checkout,
                           ),
                         ),
                       ],
@@ -246,12 +316,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 class _SheetContent extends StatelessWidget {
   const _SheetContent({
     required this.order,
+    this.paymentValue,
     required this.onEditAddress,
     required this.onSelectPayment,
     required this.onSelectVoucher,
   });
 
   final CheckoutOrder order;
+
+  /// The fixed payment method (live: cash on delivery); `null` = choose.
+  final String? paymentValue;
   final VoidCallback onEditAddress;
   final VoidCallback onSelectPayment;
   final VoidCallback onSelectVoucher;
@@ -330,7 +404,11 @@ class _SheetContent extends StatelessWidget {
           minHeight: 38.h,
           child: Text('Payment method', style: AppTextStyles.fieldLabel),
         ),
-        _SelectField(hint: 'Select Payment method', onTap: onSelectPayment),
+        _SelectField(
+          hint: 'Select Payment method',
+          value: paymentValue,
+          onTap: onSelectPayment,
+        ),
         SizedBox(height: 16.h), // field end 514 → "Promo/voucher" 530
         TopAlignedBox(
           minHeight: 38.h,
@@ -351,10 +429,17 @@ class _SheetContent extends StatelessWidget {
 /// Pinned order summary + CTA (Figma y 652–880). Pinned so the totals and
 /// CTA stay fully visible on shorter phones.
 class _CheckoutFooter extends StatelessWidget {
-  const _CheckoutFooter({required this.order, required this.onCheckout});
+  const _CheckoutFooter({
+    required this.order,
+    required this.label,
+    required this.onCheckout,
+  });
 
   final CheckoutOrder order;
-  final VoidCallback onCheckout;
+  final String label;
+
+  /// `null` disables the button (an order is being placed).
+  final VoidCallback? onCheckout;
 
   @override
   Widget build(BuildContext context) {
@@ -363,7 +448,7 @@ class _CheckoutFooter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OrderSummary(order: order),
-        PrimaryButton(label: 'Checkout', onPressed: onCheckout),
+        PrimaryButton(label: label, onPressed: onCheckout),
       ],
     );
   }

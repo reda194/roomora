@@ -216,6 +216,16 @@ class OrdersCubit extends Cubit<List<PlacedOrder>> {
     return true;
   }
 
+  /// Adds an order the server just created, newest first. A repeated id
+  /// (an idempotent retry returning the same order) replaces the old entry.
+  void addServerOrder(PlacedOrder placed) => emit(
+    List.unmodifiable([
+      placed,
+      for (final o in state)
+        if (o.id != placed.id) o,
+    ]),
+  );
+
   /// Forgets every order (account deletion / sign-out).
   void clear() => emit(const []);
 

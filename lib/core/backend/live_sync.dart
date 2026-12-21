@@ -204,6 +204,14 @@ class LiveSync {
     }
   }
 
+  /// Records an order the server just placed. The server also removed the
+  /// bought products from the saved cart, so the cart is reloaded from it.
+  Future<void> orderPlaced(PlacedOrder placed) async {
+    orders.addServerOrder(placed);
+    final userId = _userId;
+    if (userId != null) await _reloadCart(userId);
+  }
+
   /// Forgets the account after `DELETE /v1/me` succeeded, without writing
   /// anything back to the deleted server rows, then ends the local session.
   Future<void> accountDeleted() async {
