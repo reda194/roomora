@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release builds need this to reach the Roomora API and Supabase
+         (Flutter adds it only to the debug/profile manifests). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="roomora"
         android:name="${applicationName}"
