@@ -38,7 +38,9 @@ None of these are secrets; the service-role key must never be given to the app.
   - `catalog_repository.dart`: `GET /v1/categories`, `/v1/products` (search,
     price/category filters, all pages).
   - `user_data_repository.dart`: profile (`GET /v1/me` + `profiles`), addresses,
-    favorites, cart, order history. These tables are row-level-security
+    favorites, cart, order history, checkout (`POST /v1/orders`) and account
+    deletion (`DELETE /v1/me`).
+  - `idempotency.dart`: the per-order `Idempotency-Key` for checkout retries. These tables are row-level-security
     protected; the app uses the user's own session.
   - `auth_service.dart`: Supabase email + password auth with code verification.
   - `live_sync.dart`: loads account data on sign-in, pushes cart/favorites
@@ -54,11 +56,23 @@ None of these are secrets; the service-role key must never be given to the app.
 | Catalog, search, price & category filters, SAR prices, stock | Backend API |
 | Profile (name, phone), addresses, favorites, cart (guest cart merged on sign-in) | Supabase tables (RLS) |
 | Order history and status (read-only) | Supabase `orders` (RLS) |
-| **Placing orders / payment** | Not available. Checkout says so; nothing is charged or recorded. |
+| Placing orders | Cash on delivery via `POST /v1/orders`. The server prices the order, checks stock and sets the delivery fee and total; an `Idempotency-Key` makes retries safe. |
+| Card payment | Not available (no payment provider). The card form says so; nothing is charged. |
 | Order tracking, cancellation, courier chat | Not offered for real orders |
 | Notifications feed | Empty state |
-| Account deletion, email change, Google/Facebook login | Not available (says so) |
+| Account deletion | `DELETE /v1/me`; local data is wiped only after the server confirms. Past orders are kept by the store. |
+| Email change, Google/Facebook login | Not available (says so) |
 | AI assistant | Local keyword search over the live catalog, labeled “Preview” |
+
+## Backend requirements
+
+Checkout and account deletion need the Roomora backend from
+`reda194/roomora-backend` main (merged PR #1) with its migrations
+`20261221000000_orders_survive_account_deletion` and
+`20261221000100_place_order_rpc` applied to the Supabase project. Until they
+are applied, Place Order fails with a server error, and Delete Account fails
+for users who have placed orders. In both cases nothing is changed on the
+device.
 
 ## Supabase Auth settings this app needs
 
