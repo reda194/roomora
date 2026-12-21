@@ -204,6 +204,24 @@ class LiveSync {
     }
   }
 
+  /// Forgets the account after `DELETE /v1/me` succeeded, without writing
+  /// anything back to the deleted server rows, then ends the local session.
+  Future<void> accountDeleted() async {
+    // Set first: later cart/favorites changes must not reach the server.
+    _userId = null;
+    _synced = true;
+    await _prefs?.remove(guestCartKey);
+    _apply(() {
+      auth.signOut();
+      profile.update(UserProfile.empty);
+      addresses.clear();
+      favorites.clear();
+      orders.clear();
+      cart.replaceAll(const []);
+    });
+    await backend.auth.signOutLocally();
+  }
+
   /// Reloads orders (Order history pull-to-refresh).
   Future<void> refreshOrders() async {
     final userId = _userId;

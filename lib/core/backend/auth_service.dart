@@ -110,6 +110,17 @@ class AuthService {
 
   Future<void> signOut() => _guard(() => _auth.signOut());
 
+  /// Ends the session on this device only. Used after the account was
+  /// deleted on the server: the stored session is removed before any network
+  /// call, so this succeeds offline and never reports an error.
+  Future<void> signOutLocally() async {
+    try {
+      await _auth.signOut(scope: SignOutScope.local);
+    } on Exception {
+      // The local session is already gone; the server one died with the user.
+    }
+  }
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();

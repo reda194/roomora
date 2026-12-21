@@ -51,6 +51,12 @@ class UserDataRepository {
       })
       .eq('id', userId);
 
+  /// `DELETE /v1/me`: permanently deletes the account on the server. The
+  /// profile, addresses, cart and favorites are removed with it; past orders
+  /// are kept by the store, detached from the account. Throws [ApiException]
+  /// if nothing was deleted.
+  Future<void> deleteAccount() => _api.delete('me', authenticated: true);
+
   /// "Arlene Mc Coy" → ("Arlene", "Mc Coy").
   static (String, String) splitName(String fullName) {
     final name = fullName.trim();

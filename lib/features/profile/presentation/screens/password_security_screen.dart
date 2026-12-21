@@ -1,6 +1,8 @@
 import '../../../../core/widgets/app_message.dart';
 import '../../../../core/backend/live_backend.dart';
+import '../../../../core/backend/api_client.dart';
 import '../../../../core/backend/auth_service.dart';
+import '../../../../core/backend/live_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -199,27 +201,52 @@ class _PasswordSecurityScreenState extends State<PasswordSecurityScreen> {
   }
 
   Future<void> _deleteAccount() async {
-    // The backend has no account-deletion endpoint yet; wiping only
-    // this device would wrongly suggest the account is gone.
-    if (LiveBackend.maybeOf(context) != null) {
-      showAppMessage(
-        context,
-        'Account deletion isn’t available in the app yet. Contact '
-        'support to delete your account.',
-      );
-      return;
-    }
+    if (_busy) return;
+    final live = LiveBackend.maybeOf(context);
     final ok = await showConfirmSheet(
       context,
       title: 'Delete your account?',
-      message:
-          'This permanently removes your account, orders, favorites, saved '
-          "addresses and cart. This can't be undone.",
+      // The server keeps past orders for the store's records, detached
+      // from the account, so live builds must not promise they are removed.
+      message: live != null
+          ? 'This permanently removes your account, favorites, saved '
+                'addresses and cart. Past orders are kept by the store for '
+                "its records. This can't be undone."
+          : 'This permanently removes your account, orders, favorites, saved '
+                "addresses and cart. This can't be undone.",
       confirmLabel: 'Delete Account',
       destructive: true,
     );
     if (!ok || !mounted) return;
+    if (live != null) {
+      // Delete on the server first; wipe this device only once that worked.
+      setState(() => _busy = true);
+      try {
+        await live.userData.deleteAccount();
+      } on ApiException catch (e) {
+        if (mounted) {
+          setState(() => _busy = false);
+          showAppMessage(
+            context,
+            e.isUnauthorized
+                ? e.userMessage
+                : 'Your account was not deleted. ${e.userMessage}',
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+      final sync = context.read<LiveSync?>();
+      if (sync != null) {
+        await sync.accountDeleted();
+      } else {
+        await live.auth.signOutLocally();
+      }
+      if (!mounted) return;
+      setState(() => _busy = false);
+    }
     deleteAccountData(context);
+    showAppMessage(context, 'Your account has been deleted.');
     context.go(AppRoutes.createAccount);
   }
 

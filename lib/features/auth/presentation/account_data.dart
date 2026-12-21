@@ -11,7 +11,9 @@ import 'cubit/auth_cubit.dart';
 
 /// Deletes everything stored for the account on this device and signs
 /// out. The single place to extend when new per-account data is added.
-// TODO: call the delete-account API first; only wipe once it succeeds.
+///
+/// Live builds call this only after `DELETE /v1/me` succeeded (see
+/// `PasswordSecurityScreen`), so a failed deletion never looks like success.
 void deleteAccountData(BuildContext context) {
   context.read<CartCubit>().clear();
   context.read<OrdersCubit>().clear();
