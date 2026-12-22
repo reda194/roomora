@@ -23,6 +23,7 @@ import '../../../home/presentation/widgets/framed_image.dart';
 import '../../../profile/presentation/cubit/user_profile_cubit.dart';
 import '../models/ai_assistant.dart';
 import '../widgets/ai_widgets.dart';
+import '../../../home/presentation/cubit/catalog_cubit.dart';
 
 /// Figma: AI Roomora Add Prompt (1:11167) and Search Result (1:11394,
 /// 1:11498) — 428x926.
@@ -48,6 +49,15 @@ class AiChatScreen extends StatefulWidget {
 }
 
 class _AiChatScreenState extends State<AiChatScreen> {
+  /// Live builds search the real catalog (a local keyword stand-in for
+  /// the AI service); demo builds use the Figma fixtures.
+  late final AiAssistant _assistant = switch (CatalogCubit.maybeOf(context)) {
+    final c? when c.isLive && widget.assistant.catalog.isEmpty => AiAssistant(
+      catalog: c.state.all,
+    ),
+    _ => widget.assistant,
+  };
+
   final _prompt = TextEditingController();
   AiAnswer? _answer;
   Product? _attachment;
@@ -56,7 +66,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   void initState() {
     super.initState();
     if (widget.photoPath case final path?) {
-      _answer = widget.assistant.searchPhoto(path);
+      _answer = _assistant.searchPhoto(path);
     }
   }
 
@@ -78,11 +88,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
   void _submit() {
     final text = _prompt.text;
     if (text.trim().isEmpty && _attachment == null) return;
-    _show(widget.assistant.search(text, attachment: _attachment));
+    _show(_assistant.search(text, attachment: _attachment));
   }
 
   void _quickAction(AiQuickAction action) => _show(
-    widget.assistant.quickAction(
+    _assistant.quickAction(
       action,
       favorites: context.read<FavoritesCubit>().state,
     ),
@@ -91,7 +101,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Future<void> _voice() async {
     final heard = await context.push<String>(AppRoutes.aiVoice);
     if (heard == null || heard.trim().isEmpty || !mounted) return;
-    _show(widget.assistant.search(heard));
+    _show(_assistant.search(heard));
   }
 
   Future<void> _attach() async {
@@ -247,7 +257,7 @@ class _Greeting extends StatelessWidget {
           ),
           SizedBox(height: 32.h),
           Text(
-            '👋 Hi, $name!',
+            name.isEmpty ? '👋 Hi there!' : '👋 Hi, $name!',
             textAlign: TextAlign.center,
             style: AppTextStyles.aiGreeting,
           ),
@@ -257,6 +267,16 @@ class _Greeting extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.aiHeadline,
           ),
+          // Not an AI service yet: say so in live builds.
+          if (CatalogCubit.isLiveIn(context))
+            Padding(
+              padding: EdgeInsets.only(top: 8.h),
+              child: Text(
+                'Preview: matches your words against the catalog.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption,
+              ),
+            ),
           SizedBox(height: 29.75.h), // 274.25 → "Quick Actions" 304
           TopAlignedBox(
             minHeight: 47.h, // 304 → first card 351

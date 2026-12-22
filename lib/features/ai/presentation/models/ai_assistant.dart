@@ -146,7 +146,9 @@ class AiAssistant {
         return AiAnswer(
           headline: 'Here’s what’s trending at Roomora',
           products: _products.toList()
-            ..sort((a, b) => b.reviewCount.compareTo(a.reviewCount)),
+            ..sort(
+              (a, b) => (b.reviewCount ?? 0).compareTo(a.reviewCount ?? 0),
+            ),
         );
     }
   }

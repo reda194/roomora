@@ -4,6 +4,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_routes.dart';
+import '../../../../core/backend/auth_service.dart';
+import '../../../../core/backend/live_backend.dart';
+import '../../../../core/widgets/app_message.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/glass_app_bar.dart';
@@ -100,11 +103,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  bool get _isValid => AuthCubit.isValidAccount(_account.text);
+  bool _busy = false;
 
-  void _send() {
-    if (!_isValid) return;
+  /// Live builds reset by email only (phone auth isn't enabled).
+  bool get _isValid => LiveBackend.maybeOf(context) != null
+      ? AuthService.isValidEmail(_account.text)
+      : AuthCubit.isValidAccount(_account.text);
+
+  Future<void> _send() async {
+    if (!_isValid || _busy) return;
     FocusScope.of(context).unfocus();
+    final live = LiveBackend.maybeOf(context);
+    if (live != null) {
+      setState(() => _busy = true);
+      try {
+        await live.auth.sendPasswordResetCode(_account.text);
+      } on AuthFailure catch (e) {
+        if (mounted) showAppMessage(context, e.message);
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+    }
     // TODO: call the send-reset-code API.
     context.push(
       AppRoutes.verification,
@@ -142,7 +163,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         listenable: _account,
         builder: (context, _) => PrimaryButton(
           label: 'Send Code',
-          onPressed: _isValid ? _send : null,
+          onPressed: _isValid && !_busy ? _send : null,
         ),
       ),
     );
@@ -187,10 +208,27 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       AuthCubit.isValidPassword(_password.text) &&
       _confirm.text == _password.text;
 
-  void _reset() {
-    if (!_isValid) return;
+  bool _busy = false;
+
+  Future<void> _reset() async {
+    if (!_isValid || _busy) return;
     FocusScope.of(context).unfocus();
-    // TODO: send the new password (with the verified reset token) to the API.
+    final live = LiveBackend.maybeOf(context);
+    if (live != null) {
+      // The verified recovery code signed the user in; set the new
+      // password, then sign out so they sign in with it.
+      setState(() => _busy = true);
+      try {
+        await live.auth.setNewPassword(_password.text);
+        await live.auth.signOut();
+      } on AuthFailure catch (e) {
+        if (mounted) showAppMessage(context, e.message);
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Password updated. Sign in with your new password.'),
@@ -240,7 +278,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ],
         button: PrimaryButton(
           label: 'Reset Password',
-          onPressed: _isValid ? _reset : null,
+          onPressed: _isValid && !_busy ? _reset : null,
         ),
       ),
     );

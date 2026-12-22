@@ -1,3 +1,4 @@
+import '../backend/live_backend.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -99,7 +100,11 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.notifications,
-      builder: (context, state) => const NotificationsScreen(),
+      // No notifications backend yet: live builds show the empty state
+      // instead of the Figma placeholder feed.
+      builder: (context, state) => LiveBackend.maybeOf(context) != null
+          ? const NotificationsScreen(notifications: [])
+          : const NotificationsScreen(),
     ),
     GoRoute(
       path: AppRoutes.productDetails,

@@ -15,22 +15,28 @@ import 'price_range_slider.dart';
 Future<FilterCriteria?> showFilterSheet(
   BuildContext context, {
   FilterCriteria initial = const FilterCriteria(),
+  PriceDomain domain = PriceDomain.figma,
 }) {
   // Figma "Bg" (1:8443): black@24% over a background blur (CSS blur 10px).
   return showAppSheet<FilterCriteria>(
     context: context,
     barrierLabel: 'Close filter',
     blurSigma: 10,
-    builder: (_) => FilterSheet(initial: initial),
+    builder: (_) => FilterSheet(initial: initial, domain: domain),
   );
 }
 
 /// Figma: Filter (1:8298) sheet — white, top radius 24, 24px side insets.
 /// Vertical gaps are Figma distances from the sheet top (y 389).
 class FilterSheet extends StatefulWidget {
-  const FilterSheet({super.key, this.initial = const FilterCriteria()});
+  const FilterSheet({
+    super.key,
+    this.initial = const FilterCriteria(),
+    this.domain = PriceDomain.figma,
+  });
 
   final FilterCriteria initial;
+  final PriceDomain domain;
 
   @override
   State<FilterSheet> createState() => _FilterSheetState();
@@ -69,9 +75,10 @@ class _FilterSheetState extends State<FilterSheet> {
               SizedBox(height: 12.h), // chart → track 577
               PriceRangeSlider(
                 values: _criteria.price,
-                min: FilterCriteria.minPrice,
-                max: FilterCriteria.maxPrice,
-                step: FilterCriteria.priceStep,
+                min: widget.domain.min,
+                max: widget.domain.max,
+                step: widget.domain.step,
+                currency: widget.domain.currency,
                 onChanged: (v) =>
                     setState(() => _criteria = _criteria.copyWith(price: v)),
               ),
@@ -103,8 +110,11 @@ class _FilterSheetState extends State<FilterSheet> {
                   button: true,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () =>
-                        setState(() => _criteria = FilterCriteria.cleared),
+                    onTap: () => setState(
+                      () => _criteria = widget.domain == PriceDomain.figma
+                          ? FilterCriteria.cleared
+                          : FilterCriteria.allOf(widget.domain),
+                    ),
                     child: Text(
                       'Clear All',
                       style: AppTextStyles.destructiveAction,

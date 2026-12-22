@@ -13,6 +13,7 @@ import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../favorites/presentation/screens/product_list_screen.dart';
+import '../../../home/presentation/cubit/catalog_cubit.dart';
 import '../../../home/presentation/models/home_catalog.dart';
 import '../cubit/search_history_cubit.dart';
 
@@ -53,11 +54,15 @@ class _SearchScreenState extends State<SearchScreen> {
     final query = term.trim();
     if (query.isEmpty) return;
     context.read<SearchHistoryCubit>().add(query);
+    final catalog = CatalogCubit.maybeOf(context);
+    final live = catalog != null && catalog.isLive;
     context.push(
       AppRoutes.products,
       extra: ProductListArgs(
         title: '“$query”',
-        products: HomeCatalog.search(query),
+        // Live: the API searches; demo: the Figma fixtures.
+        products: live ? const [] : HomeCatalog.search(query),
+        load: live ? () => catalog.search(query) : null,
         emptyMessage:
             'No results for “$query”. Try another word, or ask AI Roomora.',
       ),

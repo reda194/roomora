@@ -18,6 +18,14 @@ class AddressBookCubit extends Cubit<List<ShippingAddress>> {
   /// Removes every saved address (account deletion).
   void clear() => emit(const []);
 
+  /// Replaces the book with the server's addresses.
+  void replaceAll(List<ShippingAddress> addresses) =>
+      emit(List.unmodifiable(addresses));
+
+  /// Appends an address already saved on the server (id assigned there).
+  void addSaved(ShippingAddress address) =>
+      emit(List.unmodifiable([...state, address]));
+
   /// Saves a new address (an id is assigned) and returns it.
   ShippingAddress add({
     required String label,

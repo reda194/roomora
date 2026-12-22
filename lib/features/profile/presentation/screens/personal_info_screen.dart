@@ -1,3 +1,5 @@
+import '../../../../core/widgets/app_message.dart';
+import '../../../../core/backend/live_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -61,10 +63,38 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     }
   }
 
-  void _update() {
-    if (!_profile.isValid) return;
+  bool _busy = false;
+
+  Future<void> _update() async {
+    if (!_profile.isValid || _busy) return;
     FocusScope.of(context).unfocus();
-    // TODO: persist via the account API once it exists.
+    final live = LiveBackend.maybeOf(context);
+    if (live != null) {
+      final userId = live.userId;
+      if (userId == null) {
+        showAppMessage(context, 'Sign in to update your profile.');
+        return;
+      }
+      final current = context.read<UserProfileCubit>().state;
+      if (_profile.email.trim() != current.email) {
+        // The email is the sign-in identity; changing it needs a
+        // verified email-change flow that isn't built yet.
+        showAppMessage(context, 'Your email can’t be changed here yet.');
+        return;
+      }
+      setState(() => _busy = true);
+      try {
+        await live.userData.updateProfile(userId, _profile);
+      } on Exception {
+        if (mounted) {
+          showAppMessage(context, 'Could not save your profile. Try again.');
+        }
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+    }
     context.read<UserProfileCubit>().update(_profile);
     _back();
   }

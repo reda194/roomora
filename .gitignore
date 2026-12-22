@@ -50,3 +50,8 @@ app.*.map.json
 
 # Golden-test failure diffs
 test/failures/
+
+# Build-time backend configuration (--dart-define-from-file). Only the
+# example with placeholders is committed.
+/config/*.json
+!/config/example.json

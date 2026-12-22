@@ -1,6 +1,34 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart' show RangeValues;
 
+/// The slider's price range and currency.
+class PriceDomain extends Equatable {
+  const PriceDomain({
+    this.min = FilterCriteria.minPrice,
+    this.max = FilterCriteria.maxPrice,
+    this.step = FilterCriteria.priceStep,
+    this.currency = 'USD',
+  });
+
+  /// The Figma domain (0-600 USD), used by demo builds.
+  static const figma = PriceDomain();
+
+  /// Live catalogs: 0 to the highest price rounded up to the next 100.
+  factory PriceDomain.forPrices(Iterable<double> prices, String currency) {
+    final highest = prices.fold<double>(0, (m, p) => p > m ? p : m);
+    final max = ((highest / 100).ceil() * 100).clamp(100, 1000000).toDouble();
+    return PriceDomain(max: max, currency: currency);
+  }
+
+  final double min;
+  final double max;
+  final double step;
+  final String currency;
+
+  @override
+  List<Object?> get props => [min, max, step, currency];
+}
+
 /// Product filter chosen in the Filter sheet.
 class FilterCriteria extends Equatable {
   const FilterCriteria({this.price = defaultPrice, this.categories = const {}});
@@ -26,6 +54,10 @@ class FilterCriteria extends Equatable {
 
   final RangeValues price;
   final Set<String> categories;
+
+  /// The full range of [domain] with no categories (live builds' start).
+  static FilterCriteria allOf(PriceDomain domain) =>
+      FilterCriteria(price: RangeValues(domain.min, domain.max));
 
   /// "Clear All": full price range, no categories.
   static const FilterCriteria cleared = FilterCriteria(

@@ -16,6 +16,7 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/summary_row.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../checkout/presentation/models/checkout_order.dart';
+import '../../../checkout/presentation/widgets/order_summary.dart';
 import '../cubit/cart_cubit.dart';
 import '../widgets/cart_item_card.dart';
 import '../widgets/swipe_reveal_delete.dart';
@@ -94,6 +95,10 @@ class CartScreen extends StatelessWidget {
                     bottom: 0,
                     child: _SummarySheet(
                       subtotal: cart.subtotal,
+                      currency: items.first.product.currency,
+                      // Live products: shipping and the total are set by
+                      // the server, not estimated on the device.
+                      serverPriced: items.any((i) => i.product.isLive),
                       // Checkout picks address, payment and voucher for
                       // the whole cart.
                       onContinue: () => context.push(
@@ -167,15 +172,23 @@ class _CartList extends StatelessWidget {
 /// Figma summary sheet (1:8250): white, top radius 24. Sub Total 703,
 /// Shipping 738, dashed line 773, Order total 789, Continue button 824.
 class _SummarySheet extends StatelessWidget {
-  const _SummarySheet({required this.subtotal, required this.onContinue});
+  const _SummarySheet({
+    required this.subtotal,
+    required this.onContinue,
+    this.currency = 'USD',
+    this.serverPriced = false,
+  });
 
   final double subtotal;
   final VoidCallback onContinue;
+  final String currency;
+  final bool serverPriced;
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final delivery = DeliveryPolicy.feeFor(subtotal);
+    String money(double v) => formatMoney(v, currency);
     return Container(
       padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, bottomInset + 12.h),
       decoration: BoxDecoration(
@@ -188,13 +201,17 @@ class _SummarySheet extends StatelessWidget {
         children: [
           TopAlignedBox(
             minHeight: 35.h, // Sub Total 703 → Shipping 738
-            child: SummaryRow(label: 'Sub Total', value: formatUsd(subtotal)),
+            child: SummaryRow(label: 'Sub Total', value: money(subtotal)),
           ),
           TopAlignedBox(
             minHeight: 35.h, // Shipping 738 → dashed 773
             child: SummaryRow(
               label: 'Shipping',
-              value: delivery == 0 ? 'FREE' : formatUsd(delivery),
+              value: serverPriced
+                  ? setByStoreLabel
+                  : delivery == 0
+                  ? 'FREE'
+                  : money(delivery),
             ),
           ),
           SvgPicture.asset(
@@ -208,7 +225,9 @@ class _SummarySheet extends StatelessWidget {
             minHeight: 35.h, // total 789 → button 824
             child: SummaryRow(
               label: 'Order total',
-              value: formatUsd(subtotal + delivery),
+              value: serverPriced
+                  ? setByStoreLabel
+                  : money(subtotal + delivery),
               labelStyle: AppTextStyles.summaryStrong,
             ),
           ),
