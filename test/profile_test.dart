@@ -88,16 +88,19 @@ Future<GoRouter> _pumpApp(
   return router;
 }
 
+// Figma rows, 72 apart, plus "My Addresses" (not in Figma) after "Your
+// order", which moves the rows below it down one pitch.
 const _rows = [
   ('Personal Information', 257.0),
   ('Your order', 329.0),
-  ('Wishlist', 401.0),
-  ('Password & Security', 473.0),
-  ('Notifications Preferences', 545.0),
-  ('Terms & Conditions', 651.0),
-  ('Help Center', 723.0),
-  ('Settings', 795.0),
-  ('Sign out', 867.0),
+  ('My Addresses', 401.0),
+  ('Wishlist', 473.0),
+  ('Password & Security', 545.0),
+  ('Notifications Preferences', 617.0),
+  ('Terms & Conditions', 723.0),
+  ('Help Center', 795.0),
+  ('Settings', 867.0),
+  ('Sign out', 939.0),
 ];
 
 void main() {
@@ -119,7 +122,7 @@ void main() {
     );
 
     expect(r(find.text('Account settings')).top, closeTo(219, 1.5));
-    expect(r(find.text('Other')).top, closeTo(601, 1.5));
+    expect(r(find.text('Other')).top, closeTo(673, 1.5));
 
     for (final (label, top) in _rows) {
       final row = r(find.bySemanticsLabel(label));
@@ -134,7 +137,7 @@ void main() {
           w is SvgPicture &&
           w.bytesLoader.toString().contains(AppAssets.dividerSubtle),
     );
-    expect(dividers, findsNWidgets(7)); // 4 + 3 between rows
+    expect(dividers, findsNWidgets(8)); // 5 + 3 between rows
     expect(r(dividers.first).top, closeTo(313, 1.5));
 
     final nav = tester.widget<AppBottomNavBar>(find.byType(AppBottomNavBar));

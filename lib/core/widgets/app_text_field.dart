@@ -20,6 +20,7 @@ class AppTextField extends StatefulWidget {
     this.textInputAction,
     this.autofillHints,
     this.onSubmitted,
+    this.onChanged,
     this.inputFormatters,
     this.textCapitalization = TextCapitalization.none,
   });
@@ -31,6 +32,7 @@ class AppTextField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
   final List<TextInputFormatter>? inputFormatters;
   final TextCapitalization textCapitalization;
 
@@ -65,6 +67,7 @@ class _AppTextFieldState extends State<AppTextField> {
               textInputAction: widget.textInputAction,
               autofillHints: widget.autofillHints,
               onSubmitted: widget.onSubmitted,
+              onChanged: widget.onChanged,
               inputFormatters: widget.inputFormatters,
               textCapitalization: widget.textCapitalization,
               style: AppTextStyles.input,

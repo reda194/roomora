@@ -31,7 +31,9 @@ import '../../features/order/presentation/cubit/orders_cubit.dart';
 import '../../features/order/presentation/screens/courier_chat_screen.dart';
 import '../../features/order/presentation/screens/order_details_screen.dart';
 import '../../features/order/presentation/screens/track_order_screen.dart';
+import '../../features/address/presentation/models/shipping_address.dart';
 import '../../features/address/presentation/screens/add_address_screen.dart';
+import '../../features/address/presentation/screens/addresses_screen.dart';
 import '../../features/favorites/presentation/screens/favorites_screen.dart';
 import '../../features/favorites/presentation/screens/product_list_screen.dart';
 import '../../features/ai/presentation/scan.dart';
@@ -228,6 +230,18 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.addAddress,
       builder: (context, state) => const AddAddressScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.editAddress,
+      // `extra` = the ShippingAddress to edit; without one, list them.
+      redirect: (context, state) =>
+          state.extra is ShippingAddress ? null : AppRoutes.addresses,
+      builder: (context, state) =>
+          AddAddressScreen(initial: state.extra! as ShippingAddress),
+    ),
+    GoRoute(
+      path: AppRoutes.addresses,
+      builder: (context, state) => const AddressesScreen(),
     ),
     GoRoute(
       path: AppRoutes.orderDetails,

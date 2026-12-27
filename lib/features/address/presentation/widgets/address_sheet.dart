@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/routing/app_routes.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/option_card.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -69,6 +70,18 @@ class _AddressSheetState extends State<AddressSheet> {
               SizedBox(height: 16.h),
             ],
             AddOptionRow(label: 'Add New Address', onTap: _addNew),
+            if (addresses.isNotEmpty) ...[
+              SizedBox(height: 8.h),
+              Center(
+                child: TextButton(
+                  onPressed: () => context.push(AppRoutes.addresses),
+                  child: Text(
+                    'Edit or delete addresses',
+                    style: AppTextStyles.methodTitle,
+                  ),
+                ),
+              ),
+            ],
             SizedBox(height: 16.h),
             PrimaryButton(
               label: 'Deliver Here',

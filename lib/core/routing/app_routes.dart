@@ -32,4 +32,6 @@ abstract final class AppRoutes {
   static const String aiChat = '/ai/chat';
   static const String aiVoice = '/ai/voice';
   static const String addAddress = '/address/new';
+  static const String editAddress = '/address/edit';
+  static const String addresses = '/addresses';
 }

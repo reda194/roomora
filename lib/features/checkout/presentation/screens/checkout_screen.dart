@@ -16,6 +16,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_message.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/top_aligned_box.dart';
@@ -68,6 +69,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// A live order is being placed: the button is disabled meanwhile.
   bool _placing = false;
+
+  late final _note = TextEditingController(text: widget.order.note);
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  /// Keeps the chosen address current when it is edited or deleted from
+  /// the address book (e.g. "Edit or delete addresses" in the picker).
+  void _syncAddress(List<ShippingAddress> saved) {
+    if (_order.address.isNone) return;
+    final match = saved.where((a) => a.id == _order.address.id);
+    if (match.isNotEmpty) {
+      if (match.first != _order.address) {
+        _updateOrder(_order.withAddress(match.first));
+      }
+    } else if (!isDemoCheckout(context)) {
+      _updateOrder(
+        _order.withAddress(saved.isEmpty ? ShippingAddress.none : saved.first),
+      );
+    }
+  }
 
   void _updateOrder(CheckoutOrder next) {
     setState(() {
@@ -207,6 +232,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final scaffold = _buildScaffold(context, bottomInset);
+    // The address book is app-scoped; isolated screen tests may omit it.
+    final book = context.read<AddressBookCubit?>();
+    if (book == null) return scaffold;
+    return BlocListener<AddressBookCubit, List<ShippingAddress>>(
+      bloc: book,
+      listener: (context, saved) => _syncAddress(saved),
+      child: scaffold,
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context, double bottomInset) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -271,6 +308,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 0),
                             child: _SheetContent(
                               order: _order,
+                              note: isDemoCheckout(context) ? null : _note,
+                              onNoteChanged: (v) =>
+                                  _updateOrder(_order.withNote(v)),
                               paymentValue: isDemoCheckout(context)
                                   ? null
                                   : cashOnDeliveryLabel,
@@ -320,9 +360,15 @@ class _SheetContent extends StatelessWidget {
     required this.onEditAddress,
     required this.onSelectPayment,
     required this.onSelectVoucher,
+    this.note,
+    this.onNoteChanged,
   });
 
   final CheckoutOrder order;
+
+  /// Live orders: the customer's note field; `null` hides it (demo).
+  final TextEditingController? note;
+  final ValueChanged<String>? onNoteChanged;
 
   /// The fixed payment method (live: cash on delivery); `null` = choose.
   final String? paymentValue;
@@ -419,6 +465,26 @@ class _SheetContent extends StatelessWidget {
           value: _voucherText(order),
           onTap: onSelectVoucher,
         ),
+        if (note case final controller?) ...[
+          SizedBox(height: 16.h),
+          TopAlignedBox(
+            minHeight: 38.h,
+            child: Text(
+              'Note for the store (optional)',
+              style: AppTextStyles.fieldLabel,
+            ),
+          ),
+          AppTextField(
+            controller: controller,
+            hintText: 'e.g. Please call before delivery',
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(CheckoutOrder.maxNoteLength),
+            ],
+            onChanged: onNoteChanged,
+          ),
+        ],
         // Field end 618; the pinned summary starts at 652 on the 926 frame.
         SizedBox(height: 16.h),
       ],

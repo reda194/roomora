@@ -26,12 +26,32 @@ class AddressBookCubit extends Cubit<List<ShippingAddress>> {
   void addSaved(ShippingAddress address) =>
       emit(List.unmodifiable([...state, address]));
 
+  /// Replaces the address with the same id (an edit saved elsewhere).
+  void replace(ShippingAddress address) => emit(
+    List.unmodifiable([
+      for (final a in state) a.id == address.id ? address : a,
+    ]),
+  );
+
+  /// Forgets the address with [id].
+  void remove(String id) => emit(
+    List.unmodifiable([
+      for (final a in state)
+        if (a.id != id) a,
+    ]),
+  );
+
   /// Saves a new address (an id is assigned) and returns it.
   ShippingAddress add({
     required String label,
     required String street,
     required String city,
     String phone = '',
+    String district = '',
+    String building = '',
+    String unit = '',
+    String postalCode = '',
+    String deliveryNotes = '',
   }) {
     final address = ShippingAddress(
       id: 'address-${++_seq}',
@@ -39,6 +59,11 @@ class AddressBookCubit extends Cubit<List<ShippingAddress>> {
       street: street.trim(),
       city: city.trim(),
       phone: phone.trim(),
+      district: district.trim(),
+      building: building.trim(),
+      unit: unit.trim(),
+      postalCode: postalCode.trim(),
+      deliveryNotes: deliveryNotes.trim(),
     );
     emit(List.unmodifiable([...state, address]));
     return address;

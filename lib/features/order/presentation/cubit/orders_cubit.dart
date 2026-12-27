@@ -11,8 +11,9 @@ enum OrderStatus { inProgress, completed }
 enum OrderStage { atShop, onTheWay, delivered, cancelled }
 
 /// Server-side order data (backend `orders` table). Its presence marks an
-/// order as real: status comes from the server, and the synthetic
-/// courier timeline, tracking and cancellation are not offered.
+/// order as real: status comes from the server, and the synthetic courier
+/// timeline and tracking are not offered. Cancellation goes through
+/// `POST /v1/orders/:id/cancel`.
 class ServerOrderInfo extends Equatable {
   const ServerOrderInfo({
     required this.orderNumber,
@@ -23,7 +24,29 @@ class ServerOrderInfo extends Equatable {
     this.deliveryFee = 0,
     this.discountTotal = 0,
     this.taxTotal = 0,
+    this.paymentStatus = 'pending_cod',
+    this.customerNote = '',
   });
+
+  /// `pending_cod`, `collected_cod`, `waived`, `refunded` (backend check
+  /// constraint).
+  final String paymentStatus;
+
+  /// The note the customer left at checkout ('' if none).
+  final String customerNote;
+
+  /// Customer-facing payment line for cash on delivery.
+  String get paymentStatusLabel => switch (paymentStatus) {
+    'pending_cod' => status == 'cancelled' ? 'Not charged' : 'Pay on delivery',
+    'collected_cod' => 'Paid in cash',
+    'waived' => 'No payment due',
+    'refunded' => 'Refunded',
+    _ => paymentStatus,
+  };
+
+  /// The backend lets customers cancel until the store starts preparing
+  /// the order.
+  bool get isCancellable => status == 'placed' || status == 'confirmed';
 
   final double subtotal;
   final double deliveryFee;
@@ -61,6 +84,8 @@ class ServerOrderInfo extends Equatable {
     deliveryFee,
     discountTotal,
     taxTotal,
+    paymentStatus,
+    customerNote,
   ];
 }
 
@@ -123,10 +148,13 @@ class PlacedOrder extends Equatable {
     _ => OrderStatus.inProgress,
   };
 
-  /// Demo orders can be cancelled until the courier picks them up. Server
-  /// orders cannot: the backend has no cancellation endpoint yet.
-  bool canCancelAt(DateTime now) =>
-      server == null && stageAt(now) == OrderStage.atShop;
+  /// Demo orders can be cancelled until the courier picks them up; server
+  /// orders while they are `placed` or `confirmed` (see
+  /// [ServerOrderInfo.isCancellable]).
+  bool canCancelAt(DateTime now) => switch (server) {
+    final s? => s.isCancellable,
+    null => stageAt(now) == OrderStage.atShop,
+  };
 
   /// Live tracking needs courier data the backend does not provide.
   bool get canTrack => server == null;
@@ -203,11 +231,14 @@ class OrdersCubit extends Cubit<List<PlacedOrder>> {
     return placed;
   }
 
-  /// Cancels [id] if it hasn't left the shop; returns whether it did.
-  // TODO: cancel (and refund) via the orders API.
+  /// Cancels demo order [id] if it hasn't left the shop; returns whether it
+  /// did. Server orders are cancelled through the API instead (see
+  /// [updateServerOrder]).
   bool cancel(String id) {
     final order = byId(id);
-    if (order == null || !order.canCancelAt(clock())) return false;
+    if (order == null || order.isServerOrder || !order.canCancelAt(clock())) {
+      return false;
+    }
     emit(
       List.unmodifiable([
         for (final o in state) o.id == id ? o._cancelled(clock()) : o,
@@ -223,6 +254,14 @@ class OrdersCubit extends Cubit<List<PlacedOrder>> {
       placed,
       for (final o in state)
         if (o.id != placed.id) o,
+    ]),
+  );
+
+  /// Replaces the stored copy of a server order (e.g. after cancelling it),
+  /// keeping its place in the list.
+  void updateServerOrder(PlacedOrder updated) => emit(
+    List.unmodifiable([
+      for (final o in state) o.id == updated.id ? updated : o,
     ]),
   );
 

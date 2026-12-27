@@ -50,7 +50,14 @@ class CheckoutOrder extends Equatable {
     this.address = defaultAddress,
     this.voucher,
     this.fromCart = false,
+    this.note = '',
   });
+
+  /// The customer's note for the store/courier (live orders: sent as
+  /// `customerNote`, at most [maxNoteLength] characters).
+  final String note;
+
+  static const int maxNoteLength = 500;
 
   /// A single product, e.g. from Product details.
   CheckoutOrder.single(Product product, {int quantity = 1})
@@ -91,12 +98,16 @@ class CheckoutOrder extends Equatable {
     List<OrderLine>? lines,
     ShippingAddress? address,
     Voucher? Function()? voucher,
+    String? note,
   }) => CheckoutOrder(
     lines: lines ?? this.lines,
     address: address ?? this.address,
     voucher: voucher != null ? voucher() : this.voucher,
     fromCart: fromCart,
+    note: note ?? this.note,
   );
+
+  CheckoutOrder withNote(String value) => _copy(note: value);
 
   CheckoutOrder withLineQuantity(String productId, int quantity) => _copy(
     lines: [
@@ -111,5 +122,5 @@ class CheckoutOrder extends Equatable {
   CheckoutOrder withVoucher(Voucher? value) => _copy(voucher: () => value);
 
   @override
-  List<Object?> get props => [lines, address, voucher, fromCart];
+  List<Object?> get props => [lines, address, voucher, fromCart, note];
 }
