@@ -70,11 +70,15 @@ class UserDataRepository {
   Future<List<ShippingAddress>> addresses(String userId) async {
     final rows = await _db
         .from('addresses')
-        .select('id, label, recipient_name, phone, country_code, city, street')
+        .select(_addressColumns)
         .eq('user_id', userId)
         .order('created_at');
     return [for (final r in rows) _address(r)];
   }
+
+  static const _addressColumns =
+      'id, label, recipient_name, phone, country_code, city, street, '
+      'district, building, unit, postal_code, delivery_notes';
 
   Future<ShippingAddress> addAddress(
     String userId, {
@@ -84,21 +88,95 @@ class UserDataRepository {
     required String countryCode,
     required String city,
     required String street,
+    String district = '',
+    String building = '',
+    String unit = '',
+    String postalCode = '',
+    String deliveryNotes = '',
   }) async {
     final row = await _db
         .from('addresses')
         .insert({
           'user_id': userId,
-          'label': label.trim().isEmpty ? null : label.trim(),
-          'recipient_name': recipientName.trim(),
-          'phone': phone.trim(),
-          'country_code': countryCode.trim().toUpperCase(),
-          'city': city.trim(),
-          'street': street.trim(),
+          ..._addressFields(
+            label: label,
+            recipientName: recipientName,
+            phone: phone,
+            countryCode: countryCode,
+            city: city,
+            street: street,
+            district: district,
+            building: building,
+            unit: unit,
+            postalCode: postalCode,
+            deliveryNotes: deliveryNotes,
+          ),
         })
-        .select('id, label, recipient_name, phone, country_code, city, street')
+        .select(_addressColumns)
         .single();
     return _address(row);
+  }
+
+  /// Saves the edited [address] (row-level security limits it to the
+  /// user's own rows) and returns it as stored.
+  Future<ShippingAddress> updateAddress(ShippingAddress address) async {
+    final row = await _db
+        .from('addresses')
+        .update(
+          _addressFields(
+            label: address.label,
+            recipientName: address.recipientName,
+            phone: address.phone,
+            countryCode: address.countryCode,
+            city: address.city,
+            street: address.street,
+            district: address.district,
+            building: address.building,
+            unit: address.unit,
+            postalCode: address.postalCode,
+            deliveryNotes: address.deliveryNotes,
+          ),
+        )
+        .eq('id', address.id)
+        .select(_addressColumns)
+        .single();
+    return _address(row);
+  }
+
+  /// Deletes a saved address. Past orders keep their own copy of the
+  /// shipping details, so they are not affected.
+  Future<void> deleteAddress(String id) =>
+      _db.from('addresses').delete().eq('id', id);
+
+  /// Column values for an insert or update; blank optional fields are
+  /// stored as `null`.
+  static Map<String, Object?> _addressFields({
+    required String label,
+    required String recipientName,
+    required String phone,
+    required String countryCode,
+    required String city,
+    required String street,
+    required String district,
+    required String building,
+    required String unit,
+    required String postalCode,
+    required String deliveryNotes,
+  }) {
+    String? optional(String v) => v.trim().isEmpty ? null : v.trim();
+    return {
+      'label': optional(label),
+      'recipient_name': recipientName.trim(),
+      'phone': phone.trim(),
+      'country_code': countryCode.trim().toUpperCase(),
+      'city': city.trim(),
+      'street': street.trim(),
+      'district': optional(district),
+      'building': optional(building),
+      'unit': optional(unit),
+      'postal_code': optional(postalCode),
+      'delivery_notes': optional(deliveryNotes),
+    };
   }
 
   ShippingAddress _address(Map<String, dynamic> r) => ShippingAddress(
@@ -109,6 +187,11 @@ class UserDataRepository {
     countryCode: (r['country_code'] as String).trim(),
     city: r['city'] as String,
     street: r['street'] as String,
+    district: r['district'] as String? ?? '',
+    building: r['building'] as String? ?? '',
+    unit: r['unit'] as String? ?? '',
+    postalCode: r['postal_code'] as String? ?? '',
+    deliveryNotes: r['delivery_notes'] as String? ?? '',
   );
 
   // ── Favorites ───────────────────────────────────────────────────────
@@ -217,8 +300,21 @@ class UserDataRepository {
           for (final e in quantities.entries)
             {'productId': e.key, 'quantity': e.value},
         ],
+        if (order.note.trim().isNotEmpty) 'customerNote': order.note.trim(),
       },
       headers: {'Idempotency-Key': idempotencyKey},
+      authenticated: true,
+    );
+    return orderFromApi(json);
+  }
+
+  /// `POST /v1/orders/:id/cancel`: cancels the user's own order while it is
+  /// `placed` or `confirmed` and returns it. Throws [ApiException]
+  /// (`ORDER_NOT_CANCELLABLE` once the store has started preparing it).
+  Future<PlacedOrder> cancelOrder(String orderId) async {
+    final json = await _api.post(
+      'orders/${Uri.encodeComponent(orderId)}/cancel',
+      body: const {},
       authenticated: true,
     );
     return orderFromApi(json);
@@ -245,6 +341,8 @@ class UserDataRepository {
         deliveryFee: number(json['deliveryFee']),
         discountTotal: number(json['discountTotal']),
         taxTotal: number(json['taxTotal']),
+        paymentStatus: json['paymentStatus'] as String? ?? 'pending_cod',
+        customerNote: json['customerNote'] as String? ?? '',
       ),
       order: CheckoutOrder(
         lines: [
@@ -274,6 +372,11 @@ class UserDataRepository {
           countryCode: (shipping['countryCode'] as String).trim(),
           city: shipping['city'] as String,
           street: shipping['street'] as String,
+          district: shipping['district'] as String? ?? '',
+          building: shipping['building'] as String? ?? '',
+          unit: shipping['unit'] as String? ?? '',
+          postalCode: shipping['postalCode'] as String? ?? '',
+          deliveryNotes: shipping['deliveryNotes'] as String? ?? '',
         ),
       ),
     );
@@ -285,10 +388,13 @@ class UserDataRepository {
     final rows = await _db
         .from('orders')
         .select(
-          'id, order_number, status, payment_method, currency, subtotal, '
+          'id, order_number, status, payment_method, payment_status, '
+          'customer_note, currency, subtotal, '
           'discount_total, delivery_fee, tax_total, grand_total, '
           'placed_at, shipping_recipient_name, shipping_phone, '
           'shipping_country_code, shipping_city, shipping_street, '
+          'shipping_district, shipping_building, shipping_unit, '
+          'shipping_postal_code, shipping_delivery_notes, '
           'order_items(product_id, product_name, unit_price, quantity, image_path)',
         )
         .eq('user_id', userId)
@@ -314,6 +420,8 @@ class UserDataRepository {
         deliveryFee: (r['delivery_fee'] as num).toDouble(),
         discountTotal: (r['discount_total'] as num).toDouble(),
         taxTotal: (r['tax_total'] as num).toDouble(),
+        paymentStatus: r['payment_status'] as String? ?? 'pending_cod',
+        customerNote: r['customer_note'] as String? ?? '',
       ),
       order: CheckoutOrder(
         lines: [
@@ -347,6 +455,11 @@ class UserDataRepository {
           countryCode: (r['shipping_country_code'] as String).trim(),
           city: r['shipping_city'] as String,
           street: r['shipping_street'] as String,
+          district: r['shipping_district'] as String? ?? '',
+          building: r['shipping_building'] as String? ?? '',
+          unit: r['shipping_unit'] as String? ?? '',
+          postalCode: r['shipping_postal_code'] as String? ?? '',
+          deliveryNotes: r['shipping_delivery_notes'] as String? ?? '',
         ),
       ),
     );

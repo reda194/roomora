@@ -27,6 +27,7 @@ import 'package:roomora/features/checkout/presentation/screens/checkout_screen.d
 import 'package:roomora/features/home/presentation/models/home_models.dart';
 import 'package:roomora/features/order/presentation/cubit/orders_cubit.dart';
 import 'package:roomora/features/order/presentation/order_placement.dart';
+import 'package:roomora/features/order/presentation/screens/order_details_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import 'package:supabase_flutter/supabase_flutter.dart'
     as sb
@@ -67,19 +68,24 @@ const _address = ShippingAddress(
 );
 
 /// An order as `POST /v1/orders` returns it on the merged backend.
-Map<String, dynamic> _orderJson({String id = 'order-uuid-1'}) => {
+Map<String, dynamic> _orderJson({
+  String id = 'order-uuid-1',
+  String status = 'placed',
+  String paymentStatus = 'pending_cod',
+  String? customerNote,
+}) => {
   'id': id,
   'orderNumber': 'RM-261221-ABCDEF12',
-  'status': 'placed',
+  'status': status,
   'paymentMethod': 'cash_on_delivery',
-  'paymentStatus': 'pending_cod',
+  'paymentStatus': paymentStatus,
   'currency': 'SAR',
   'subtotal': 681,
   'discountTotal': 0,
   'deliveryFee': 25,
   'taxTotal': 0,
   'grandTotal': 706,
-  'customerNote': null,
+  'customerNote': customerNote,
   'shipping': {
     'recipientName': 'Sara',
     'phone': '+966500000000',
@@ -248,6 +254,114 @@ void main() {
       expect(line.quantity, 2);
       expect(line.product.image, 'https://cdn.test/products/ox/main.png');
       expect(placed.order.address.city, 'Riyadh');
+    });
+  });
+
+  group('Customer note', () {
+    test('is sent trimmed, and left out when blank', () async {
+      final bodies = <Map<String, dynamic>>[];
+      final backend = await _backend((request) async {
+        bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return _json(_orderJson(), 201);
+      });
+      final order = CheckoutOrder(
+        lines: [OrderLine(product: _chair)],
+        address: _address,
+      );
+
+      await backend.userData.placeOrder(
+        order.withNote('  Call before delivery  '),
+        idempotencyKey: 'key-1',
+      );
+      await backend.userData.placeOrder(
+        order.withNote('   '),
+        idempotencyKey: 'key-2',
+      );
+
+      expect(bodies[0]['customerNote'], 'Call before delivery');
+      expect(bodies[1].containsKey('customerNote'), isFalse);
+    });
+
+    test('a new note is a different order (new idempotency key)', () {
+      final order = CheckoutOrder(lines: [OrderLine(product: _chair)]);
+      expect(order.withNote('Gate 2'), isNot(order));
+      expect(order.withNote('Gate 2').withAddress(_address).note, 'Gate 2');
+    });
+  });
+
+  group('Server order payment status and note', () {
+    test('are mapped from the API', () {
+      final placed = UserDataRepository.orderFromApi(
+        _orderJson(paymentStatus: 'collected_cod', customerNote: 'Gate 2'),
+      );
+      expect(placed.server!.paymentStatus, 'collected_cod');
+      expect(placed.server!.paymentStatusLabel, 'Paid in cash');
+      expect(placed.server!.customerNote, 'Gate 2');
+    });
+
+    test('labels every payment status for customers', () {
+      String label(String payment, {String status = 'placed'}) =>
+          UserDataRepository.orderFromApi(
+            _orderJson(status: status, paymentStatus: payment),
+          ).server!.paymentStatusLabel;
+      expect(label('pending_cod'), 'Pay on delivery');
+      expect(label('pending_cod', status: 'cancelled'), 'Not charged');
+      expect(label('collected_cod'), 'Paid in cash');
+      expect(label('waived'), 'No payment due');
+      expect(label('refunded'), 'Refunded');
+    });
+  });
+
+  group('Server order cancellation', () {
+    test('placed and confirmed orders can be cancelled, later ones not', () {
+      final now = DateTime(2026, 12, 27);
+      bool can(String status) => UserDataRepository.orderFromApi(
+        _orderJson(status: status),
+      ).canCancelAt(now);
+      expect(can('placed'), isTrue);
+      expect(can('confirmed'), isTrue);
+      for (final status in [
+        'processing',
+        'shipped',
+        'delivered',
+        'cancelled',
+      ]) {
+        expect(can(status), isFalse, reason: status);
+      }
+    });
+
+    test('cancelOrder posts to the order and maps the reply', () async {
+      late http.Request seen;
+      final backend = await _backend((request) async {
+        seen = request;
+        return _json(_orderJson(status: 'cancelled'));
+      });
+
+      final updated = await backend.userData.cancelOrder('order-uuid-1');
+
+      expect(seen.method, 'POST');
+      expect(seen.url.toString(), '$_base/orders/order-uuid-1/cancel');
+      expect(seen.headers['Authorization'], startsWith('Bearer '));
+      expect(updated.server!.status, 'cancelled');
+      expect(updated.isCancelled, isTrue);
+    });
+
+    test('OrdersCubit only cancels server orders through the API', () async {
+      final a = UserDataRepository.orderFromApi(_orderJson(id: 'a'));
+      final b = UserDataRepository.orderFromApi(_orderJson(id: 'b'));
+      final orders = OrdersCubit(initial: [a, b]);
+
+      expect(orders.cancel('a'), isFalse);
+      expect(orders.byId('a')!.server!.status, 'placed');
+
+      orders.updateServerOrder(
+        UserDataRepository.orderFromApi(
+          _orderJson(id: 'a', status: 'cancelled'),
+        ),
+      );
+      expect([for (final o in orders.state) o.id], ['a', 'b']);
+      expect(orders.byId('a')!.isCancelled, isTrue);
+      await orders.close();
     });
   });
 
@@ -544,6 +658,137 @@ void main() {
 
       expect(requests, isEmpty);
       expect(find.text('Sign in page'), findsOneWidget);
+    });
+
+    testWidgets('the customer note is sent with the order', (tester) async {
+      await pump(tester, replies: [() => _json(_orderJson(), 201)]);
+
+      final note = find.widgetWithText(
+        TextField,
+        'e.g. Please call before delivery',
+      );
+      await tester.ensureVisible(note);
+      await tester.enterText(note, 'Leave it with the doorman');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await placeOrder(tester);
+
+      expect(requests, hasLength(1));
+      expect(
+        jsonDecode(requests.single.body)['customerNote'],
+        'Leave it with the doorman',
+      );
+    });
+  });
+
+  group('Live order details', () {
+    setUpAll(loadPoppins);
+
+    late List<http.Request> requests;
+    late OrdersCubit orders;
+
+    Future<void> pump(
+      WidgetTester tester, {
+      required PlacedOrder order,
+      required http.Response Function() reply,
+    }) async {
+      tester.view.physicalSize = const Size(428, 926);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      requests = [];
+      orders = OrdersCubit(initial: [order]);
+      addTearDown(orders.close);
+      final backend = await tester.runAsync(
+        () => _backend((request) async {
+          requests.add(request);
+          return reply();
+        }),
+      );
+      await tester.pumpWidget(
+        RepositoryProvider<LiveBackend>.value(
+          value: backend!,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider(create: (_) => CartCubit()),
+              BlocProvider.value(value: orders),
+            ],
+            child: ScreenUtilInit(
+              designSize: RoomoraApp.designSize,
+              builder: (_, __) => MaterialApp(
+                theme: AppTheme.light,
+                home: OrderDetailsScreen(order: order),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> cancel(WidgetTester tester) async {
+      await tester.tap(find.text('Cancel Order'));
+      await tester.pumpAndSettle();
+      // The confirm sheet's destructive button.
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Cancel Order').last);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows payment status and note; cancels a placed order', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        order: UserDataRepository.orderFromApi(
+          _orderJson(customerNote: 'Gate 2'),
+        ),
+        reply: () => _json(_orderJson(status: 'cancelled')),
+      );
+      expect(find.text('Cash on delivery · Pay on delivery'), findsOneWidget);
+      expect(find.text('Gate 2'), findsOneWidget);
+
+      await cancel(tester);
+
+      expect(requests.single.url.path, '/v1/orders/order-uuid-1/cancel');
+      expect(orders.state.single.server!.status, 'cancelled');
+      expect(find.text('Cash on delivery · Not charged'), findsOneWidget);
+      expect(find.text('Cancel Order'), findsNothing);
+      expect(find.text('Buy Again'), findsOneWidget);
+    });
+
+    testWidgets('explains when the store already started preparing it', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        order: UserDataRepository.orderFromApi(_orderJson()),
+        reply: () => _json({
+          'error': {
+            'code': 'ORDER_NOT_CANCELLABLE',
+            'message': 'x',
+            'details': {'status': 'processing'},
+          },
+        }, 409),
+      );
+
+      await cancel(tester);
+
+      expect(find.textContaining('already started preparing'), findsOneWidget);
+      expect(orders.state.single.server!.status, 'placed');
+    });
+
+    testWidgets('a processing order offers no cancel button', (tester) async {
+      await pump(
+        tester,
+        order: UserDataRepository.orderFromApi(
+          _orderJson(status: 'processing'),
+        ),
+        reply: () => _json(_orderJson()),
+      );
+      expect(find.text('Cancel Order'), findsNothing);
+      expect(find.textContaining('being prepared'), findsOneWidget);
     });
   });
 }

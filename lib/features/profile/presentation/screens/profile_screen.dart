@@ -60,6 +60,14 @@ class ProfileScreen extends StatelessWidget {
         onTap: () => context.push(AppRoutes.orderHistory),
       ),
       _MenuItem(
+        icon: AppAssets.locationPin,
+        iconSize: 22,
+        label: 'My Addresses',
+        iconOffset: const Offset(9, 9),
+        tintIcon: true,
+        onTap: () => context.push(AppRoutes.addresses),
+      ),
+      _MenuItem(
         icon: AppAssets.menuWishlist,
         iconSize: 20.0079,
         label: 'Wishlist',
@@ -281,7 +289,11 @@ class _MenuItem {
     required this.iconOffset,
     required this.onTap,
     this.mirrorIcon = false,
+    this.tintIcon = false,
   });
+
+  /// Paints a dark glyph white so it reads on the black circle.
+  final bool tintIcon;
 
   final String icon;
   final String label;
@@ -336,6 +348,9 @@ class _MenuRow extends StatelessWidget {
       item.icon,
       width: item.iconSize.w,
       height: item.iconSize.w,
+      colorFilter: item.tintIcon
+          ? const ColorFilter.mode(Colors.white, BlendMode.srcIn)
+          : null,
     );
     if (item.mirrorIcon) {
       glyph = Transform.flip(flipX: true, child: glyph);

@@ -168,6 +168,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.bySemanticsLabel('Help Center'));
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Help Center'));
     await tester.pumpAndSettle();
     expect(find.byType(HelpSupportScreen), findsOneWidget);

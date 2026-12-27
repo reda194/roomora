@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,7 +7,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/backend/api_client.dart';
+import '../../../../core/backend/live_backend.dart';
+import '../../../../core/backend/live_sync.dart';
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/widgets/app_message.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -18,6 +24,7 @@ import '../../../../core/widgets/top_aligned_box.dart';
 import '../../../cart/presentation/cubit/cart_cubit.dart';
 import '../../../cart/presentation/widgets/cart_item_card.dart';
 import '../../../checkout/presentation/widgets/order_summary.dart';
+import '../../../address/presentation/models/shipping_address.dart';
 import '../cubit/orders_cubit.dart';
 
 /// Order details / receipt — not in Figma; composed from the Checkout
@@ -25,13 +32,68 @@ import '../cubit/orders_cubit.dart';
 /// (top radius 24) with status, address, payment and voucher sections and
 /// the same order summary. In progress: "Track Order". Delivered: "Buy
 /// Again" (adds everything to the cart) and "View Tracking".
-class OrderDetailsScreen extends StatelessWidget {
+///
+/// Server orders show the backend's status and payment status, the note
+/// left at checkout, and "Cancel Order" while the backend allows it
+/// (`placed` / `confirmed`). Courier tracking needs courier data the
+/// backend does not have yet, so it is not offered for them.
+class OrderDetailsScreen extends StatefulWidget {
   const OrderDetailsScreen({super.key, required this.order});
 
   final PlacedOrder order;
 
   @override
+  State<OrderDetailsScreen> createState() => _OrderDetailsScreenState();
+}
+
+class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
+  /// A server cancellation is in flight: the button is disabled meanwhile.
+  bool _cancelling = false;
+
+  Future<void> _cancelServerOrder(PlacedOrder placed) async {
+    final live = LiveBackend.maybeOf(context);
+    if (live == null || _cancelling) return;
+    final ok = await showConfirmSheet(
+      context,
+      title: 'Cancel this order?',
+      message:
+          "The store hasn't started preparing it yet, so you can still "
+          'cancel. Nothing is charged for cash-on-delivery orders.',
+      confirmLabel: 'Cancel Order',
+      cancelLabel: 'Keep Order',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    final orders = context.read<OrdersCubit>();
+    final sync = context.read<LiveSync?>();
+    setState(() => _cancelling = true);
+    try {
+      final updated = await live.userData.cancelOrder(placed.id);
+      orders.updateServerOrder(updated);
+      // The cancelled items are back in stock.
+      unawaited(sync?.reloadCatalog());
+      if (mounted) showAppMessage(context, 'Order cancelled.');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      showAppMessage(
+        context,
+        e.code == 'ORDER_NOT_CANCELLABLE'
+            ? 'The store has already started preparing this order, so it '
+                  "can't be cancelled in the app. Contact the store."
+            : 'Could not cancel the order. Check your connection and try '
+                  'again.',
+      );
+      if (e.code == 'ORDER_NOT_CANCELLABLE') {
+        unawaited(sync?.refreshOrders());
+      }
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final order = widget.order;
     final orders = context.watch<OrdersCubit>();
     final placed = orders.byId(order.id) ?? order;
     final now = orders.clock();
@@ -160,16 +222,23 @@ class OrderDetailsScreen extends StatelessWidget {
                                 _Section(
                                   title: 'Address',
                                   icon: AppAssets.locationPin,
-                                  body:
-                                      '${placed.order.address.label} · '
-                                      '${placed.order.address.full}',
+                                  body: _addressText(placed.order.address),
                                 ),
                                 _Section(
                                   title: 'Payment method',
-                                  body: placed.paidWith.isEmpty
-                                      ? 'Paid'
-                                      : placed.paidWith,
+                                  body: switch (placed.server) {
+                                    final s? =>
+                                      '${placed.paidWith.isEmpty ? 'Cash on delivery' : placed.paidWith}'
+                                          ' · ${s.paymentStatusLabel}',
+                                    null =>
+                                      placed.paidWith.isEmpty
+                                          ? 'Paid'
+                                          : placed.paidWith,
+                                  },
                                 ),
+                                if (placed.server?.customerNote case final note?
+                                    when note.isNotEmpty)
+                                  _Section(title: 'Your note', body: note),
                                 if (placed.order.voucher case final v?)
                                   _Section(
                                     title: 'Promo/voucher',
@@ -195,14 +264,28 @@ class OrderDetailsScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: placed.isServerOrder
                                 ? [
-                                    // No tracking/cancel endpoints yet.
-                                    Text(
-                                      'Tracking and cancellation are not '
-                                      'available in the app yet. Contact '
-                                      'the store about this order.',
-                                      textAlign: TextAlign.center,
-                                      style: AppTextStyles.bodySecondary,
-                                    ),
+                                    if (placed.canCancelAt(now))
+                                      SecondaryButton(
+                                        label: _cancelling
+                                            ? 'Cancelling…'
+                                            : 'Cancel Order',
+                                        onPressed: _cancelling
+                                            ? null
+                                            : () => _cancelServerOrder(placed),
+                                      )
+                                    else if (stage == OrderStage.cancelled ||
+                                        stage == OrderStage.delivered)
+                                      PrimaryButton(
+                                        label: 'Buy Again',
+                                        onPressed: buyAgain,
+                                      )
+                                    else
+                                      Text(
+                                        'Your order is being prepared. '
+                                        'Contact the store for changes.',
+                                        textAlign: TextAlign.center,
+                                        style: AppTextStyles.bodySecondary,
+                                      ),
                                   ]
                                 : switch (stage) {
                                     OrderStage.delivered => [
@@ -253,6 +336,14 @@ class OrderDetailsScreen extends StatelessWidget {
       ),
     );
   }
+
+  /// "Home · street, city", plus who receives it and courier notes when
+  /// the order carries them.
+  static String _addressText(ShippingAddress a) => [
+    [a.label, a.full].where((s) => s.isNotEmpty).join(' · '),
+    [a.recipientName, a.phone].where((s) => s.isNotEmpty).join(' · '),
+    a.deliveryNotes,
+  ].where((s) => s.isNotEmpty).join('\n');
 
   static String _statusText(PlacedOrder o, DateTime now) {
     // Server orders: the backend's status, no synthetic arrival time.
